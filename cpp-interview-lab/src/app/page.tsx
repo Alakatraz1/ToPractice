@@ -31,23 +31,18 @@ import {
     BookOpen,
     AlertCircle,
     CheckCircle2,
-    ShieldAlert,
+    Clock,
     Zap,
     Terminal,
     Award,
     Layers,
     Flame,
-    Sparkles,
     ChevronLeft,
     ChevronRight,
     ChevronDown,
     ChevronUp,
     Search,
-    Swords,
     Compass,
-    Crown,
-    Star,
-    Cpu,
     RotateCcw
 } from 'lucide-react';
 import { ActivityHeatmap } from '@/components/ActivityHeatmap';
@@ -61,7 +56,7 @@ export default function Home() {
     const [isClient, setIsClient] = useState(false);
     const [language, setLanguage] = useState<'cpp' | 'python'>('cpp');
 
-    // Gamified Command Center UI states
+    // Zen Navigation & Pagination States
     const [activeDashboardTab, setActiveDashboardTab] = useState<'campaign' | 'achievements' | 'telemetry'>('campaign');
     const [selectedActId, setSelectedActId] = useState<string>('all');
     const [statusFilter, setStatusFilter] = useState<'all' | 'unlocked' | 'completed' | 'locked'>('all');
@@ -77,7 +72,6 @@ export default function Home() {
         const initialProg = getProgress(currentLang);
         setProgress(initialProg);
 
-        // Always perform background restore and merge from server/disk on mount
         restoreProgressFromServer().then(() => {
             const updatedLang = getGlobalLanguage();
             setLanguage(updatedLang);
@@ -113,11 +107,9 @@ export default function Home() {
     const activeLevels = useMemo(() => getLevels(language), [language]);
     const activeProblems = useMemo(() => getAllProblems(language), [language]);
 
-    // Filter levels based on Act, Status, and Search query
     const filteredLevels = useMemo(() => {
         if (!progress) return activeLevels;
         return activeLevels.filter((level) => {
-            // 1. Act Filter
             if (selectedActId !== 'all') {
                 const act = CAMPAIGN_ACTS.find(a => a.id === selectedActId);
                 if (act && (level.number < act.minLevel || level.number > act.maxLevel)) {
@@ -130,12 +122,10 @@ export default function Home() {
             const completedInLevel = levelProblems.filter(p => progress.completedProblems.includes(p.id)).length;
             const isCompleted = levelProblems.length > 0 && completedInLevel === levelProblems.length;
 
-            // 2. Status Filter
             if (statusFilter === 'unlocked' && (!unlocked || isCompleted)) return false;
             if (statusFilter === 'completed' && !isCompleted) return false;
             if (statusFilter === 'locked' && unlocked) return false;
 
-            // 3. Search Query
             if (searchQuery.trim() !== '') {
                 const q = searchQuery.toLowerCase();
                 const matchesLevel =
@@ -156,11 +146,10 @@ export default function Home() {
 
     const totalPages = Math.max(1, Math.ceil(filteredLevels.length / LEVELS_PER_PAGE));
 
-    // Automatically position pagination to the player's current active level on first load
+    // Automatically open the page containing the user's current active level
     useEffect(() => {
         if (!progress || hasAutoPositionedPage || activeLevels.length === 0) return;
 
-        // Find first incomplete unlocked level
         let targetLevelIndex = 0;
         for (let i = 0; i < activeLevels.length; i++) {
             const lvl = activeLevels[i];
@@ -178,7 +167,6 @@ export default function Home() {
         setHasAutoPositionedPage(true);
     }, [progress, activeLevels, activeProblems, hasAutoPositionedPage]);
 
-    // Keep currentPage in bounds when filters change
     useEffect(() => {
         if (currentPage > totalPages) {
             setCurrentPage(1);
@@ -187,14 +175,9 @@ export default function Home() {
 
     if (!isClient || !progress) {
         return (
-            <div className="min-h-screen bg-cyber-grid text-white flex items-center justify-center p-8">
-                <div className="flex flex-col items-center gap-4">
-                    <div className="w-12 h-12 rounded-2xl bg-cyan-500/20 border border-cyan-400/50 flex items-center justify-center animate-pulse">
-                        <Terminal className="w-6 h-6 text-cyan-400" />
-                    </div>
-                    <div className="text-sm font-mono uppercase tracking-widest text-cyan-300">
-                        Initializing Tactical Command Center...
-                    </div>
+            <div className="min-h-screen bg-zen-canvas text-zinc-300 flex items-center justify-center p-8">
+                <div className="text-sm font-mono tracking-wider text-zinc-400">
+                    Loading path...
                 </div>
             </div>
         );
@@ -203,14 +186,10 @@ export default function Home() {
     const playerStats = calculatePlayerStats(language);
 
     const totalProblems = activeProblems.length;
-    const currentCompleted = progress.completedProblems.filter(id =>
-        language === 'python' ? id.startsWith('py-') : !id.startsWith('py-')
-    );
-    // Curriculum-only solved count
     const curriculumCompletedCount = activeProblems.filter(p => progress.completedProblems.includes(p.id)).length;
     const completionPercentage = totalProblems > 0 ? Math.round((curriculumCompletedCount / totalProblems) * 100) : 0;
 
-    // Find next problem to solve in the active curriculum
+    // Find exact next problem in the path
     let nextProblemId = progress.currentProblem;
     const isProblemInCurrentLang = activeProblems.some(p => p.id === nextProblemId);
     if (!isProblemInCurrentLang) {
@@ -227,19 +206,20 @@ export default function Home() {
     const nextLevelAct = nextLevelObj ? getActForLevelNumber(nextLevelObj.number) : CAMPAIGN_ACTS[0];
     const nextLevelProblems = nextLevelObj ? activeProblems.filter(p => p.levelId === nextLevelObj.id) : [];
     const nextLevelSolvedCount = nextLevelProblems.filter(p => progress.completedProblems.includes(p.id)).length;
+    const nextStepIndexInLevel = nextProblemObj
+        ? nextLevelProblems.findIndex(p => p.id === nextProblemObj.id) + 1
+        : 1;
 
     const weakConcepts = getWeakConcepts(language).slice(0, 4);
     const allMasteredConcepts = Object.entries(progress.mastery).sort((a, b) => b[1] - a[1]);
 
-    // Amazon SDE 1 Intern Interview Preparation stats
+    // Amazon SDE 1 Intern Prep stats
     const amzBasics = getAmazonPrepProblems(language, 'basics');
     const amzChallenges = getAmazonPrepProblems(language, 'challenges');
     const amzBasicsDone = amzBasics.filter(p => progress.completedProblems.includes(p.id)).length;
     const amzChallengesDone = amzChallenges.filter(p => progress.completedProblems.includes(p.id)).length;
     const nextAmzBasic = amzBasics.find(p => !progress.completedProblems.includes(p.id)) || amzBasics[0];
-    const nextAmzChallenge = amzChallenges.find(p => !progress.completedProblems.includes(p.id)) || amzChallenges[0];
 
-    // Paginated slice of filtered levels
     const startIndex = (currentPage - 1) * LEVELS_PER_PAGE;
     const paginatedLevels = filteredLevels.slice(startIndex, startIndex + LEVELS_PER_PAGE);
 
@@ -258,217 +238,203 @@ export default function Home() {
     };
 
     return (
-        <div className="min-h-screen bg-cyber-grid text-slate-100 font-sans selection:bg-cyan-500/30 selection:text-cyan-200">
-            {/* Ambient Top Glow */}
-            <div className="pointer-events-none fixed top-0 left-1/2 -translate-x-1/2 w-[900px] h-[280px] bg-gradient-to-b from-cyan-500/10 via-emerald-500/5 to-transparent blur-3xl -z-10" />
-
-            {/* Sticky Top Tactical Command HUD */}
-            <header className="sticky top-0 z-40 backdrop-blur-xl bg-[#060a14]/85 border-b border-slate-800/80 shadow-[0_8px_32px_rgba(0,0,0,0.4)]">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
-                    {/* Brand Identity */}
-                    <div className="flex items-center gap-3.5">
-                        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-emerald-500 p-[1px] shadow-[0_0_25px_rgba(6,182,212,0.35)]">
-                            <div className="w-full h-full bg-[#070b14] rounded-[11px] flex items-center justify-center">
-                                <Swords className="w-5 h-5 text-cyan-400" />
+        <div className="min-h-screen bg-zen-canvas text-zinc-100 font-sans selection:bg-emerald-500/20 selection:text-emerald-200">
+            {/* Single-Row Zen Header — Strictly No Button Wrapping or Overflow */}
+            <header className="sticky top-0 z-40 backdrop-blur-md bg-[#090a0d]/85 border-b border-zinc-800/80">
+                <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 flex-nowrap">
+                    {/* Left: Brand & Primary Section Links */}
+                    <div className="flex items-center gap-6 min-w-0">
+                        <div
+                            onClick={() => setActiveDashboardTab('campaign')}
+                            className="flex items-center gap-2.5 cursor-pointer shrink-0"
+                        >
+                            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
+                                <Compass className="w-4 h-4 text-emerald-400" />
                             </div>
+                            <span className="text-base font-semibold tracking-tight text-zinc-100">
+                                Interview Lab
+                            </span>
                         </div>
-                        <div>
-                            <div className="flex items-center gap-2">
-                                <span className="text-xl sm:text-2xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white via-cyan-200 to-emerald-300">
-                                    INTERVIEW LAB
-                                </span>
-                                <span className="hidden sm:inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                                    v2.5 ARENA
-                                </span>
-                            </div>
-                            <p className="text-xs text-slate-400 hidden md:block">
-                                Gamified Zero-to-Hero Coding RPG &amp; FAANG Assessment Simulator
-                            </p>
-                        </div>
-                    </div>
 
-                    {/* Right HUD Controls: Class Switcher, Level/XP Pill, Streak, Safeguard */}
-                    <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap justify-end">
-                        {/* Segmented Class Switcher */}
-                        <div className="flex items-center bg-[#0b101e] border border-slate-800 rounded-xl p-1 shadow-inner">
+                        {/* Quiet In-Header Navigation Tabs */}
+                        <nav className="hidden md:flex items-center gap-1">
                             <button
-                                onClick={() => handleLanguageSwitch('cpp')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold tracking-wide transition-all flex items-center gap-1.5 cursor-pointer ${
-                                    language === 'cpp'
-                                        ? 'bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-[0_0_15px_rgba(6,182,212,0.4)]'
-                                        : 'text-slate-400 hover:text-slate-200'
+                                onClick={() => setActiveDashboardTab('campaign')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                                    activeDashboardTab === 'campaign'
+                                        ? 'bg-zinc-800/90 text-zinc-100'
+                                        : 'text-zinc-400 hover:text-zinc-200'
                                 }`}
                             >
-                                <Cpu className="w-3.5 h-3.5" />
-                                <span>C++17</span>
+                                Curriculum Path
+                            </button>
+                            <button
+                                onClick={() => router.push('/interview-prep')}
+                                className="px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer flex items-center gap-1.5"
+                            >
+                                <span>Amazon Prep</span>
+                                <span className="text-[10px] font-mono text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded">
+                                    {amzBasicsDone + amzChallengesDone}/68
+                                </span>
+                            </button>
+                            <button
+                                onClick={() => setActiveDashboardTab('achievements')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                                    activeDashboardTab === 'achievements'
+                                        ? 'bg-zinc-800/90 text-zinc-100'
+                                        : 'text-zinc-400 hover:text-zinc-200'
+                                }`}
+                            >
+                                Mastery &amp; Milestones
+                            </button>
+                            <button
+                                onClick={() => setActiveDashboardTab('telemetry')}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                                    activeDashboardTab === 'telemetry'
+                                        ? 'bg-zinc-800/90 text-zinc-100'
+                                        : 'text-zinc-400 hover:text-zinc-200'
+                                }`}
+                            >
+                                Activity
+                            </button>
+                        </nav>
+                    </div>
+
+                    {/* Right: Compact, Non-Wrapping Status & Controls */}
+                    <div className="flex items-center gap-2.5 shrink-0 flex-nowrap">
+                        {/* Language Toggle */}
+                        <div className="flex items-center bg-zinc-900 border border-zinc-800 rounded-lg p-0.5">
+                            <button
+                                onClick={() => handleLanguageSwitch('cpp')}
+                                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
+                                    language === 'cpp'
+                                        ? 'bg-zinc-800 text-zinc-100 shadow-xs'
+                                        : 'text-zinc-400 hover:text-zinc-200'
+                                }`}
+                            >
+                                C++
                             </button>
                             <button
                                 onClick={() => handleLanguageSwitch('python')}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold tracking-wide transition-all flex items-center gap-1.5 cursor-pointer ${
+                                className={`px-2.5 py-1 rounded-md text-xs font-medium transition-all cursor-pointer ${
                                     language === 'python'
-                                        ? 'bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-[0_0_15px_rgba(16,185,129,0.4)]'
-                                        : 'text-slate-400 hover:text-slate-200'
+                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                        : 'text-zinc-400 hover:text-zinc-200'
                                 }`}
                             >
-                                <Terminal className="w-3.5 h-3.5" />
-                                <span>Python 3</span>
+                                Python
                             </button>
                         </div>
 
-                        {/* Player Level & XP HUD Pill */}
-                        <div
-                            onClick={() => setActiveDashboardTab('achievements')}
-                            className={`hidden lg:flex items-center gap-3 px-3.5 py-1.5 rounded-xl border cursor-pointer transition-all hover:scale-[1.02] ${playerStats.rank.badgeBg} ${playerStats.rank.badgeBorder} ${playerStats.rank.glowShadow}`}
-                            title="Click to view Rank & Achievements"
-                        >
-                            <div className="flex items-center gap-2">
-                                <div className="w-7 h-7 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center font-black text-xs text-amber-300">
-                                    {playerStats.playerLevel}
-                                </div>
-                                <div>
-                                    <div className={`text-xs font-extrabold leading-none ${playerStats.rank.accentColor}`}>
-                                        {playerStats.rank.title}
-                                    </div>
-                                    <div className="text-[10px] font-mono text-slate-400 mt-0.5">
-                                        {playerStats.trackXP.toLocaleString()} XP • {currentCompleted.length} Quests
-                                    </div>
-                                </div>
-                            </div>
-                            <div className="w-16 bg-slate-900/90 h-1.5 rounded-full overflow-hidden border border-white/10">
-                                <div
-                                    className="bg-gradient-to-r from-amber-400 to-emerald-400 h-full rounded-full transition-all duration-700"
-                                    style={{ width: `${Math.max(playerStats.levelProgressPct, 6)}%` }}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Daily Streak Badge */}
-                        <div
-                            onClick={() => setActiveDashboardTab('telemetry')}
-                            className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-orange-950/40 border border-orange-500/30 text-orange-300 text-xs font-extrabold cursor-pointer hover:bg-orange-950/60 transition-colors"
-                            title="Daily Coding Streak — Click for Telemetry"
-                        >
-                            <Flame className="w-4 h-4 text-orange-400 fill-orange-400" />
-                            <span>{playerStats.currentStreak}d</span>
-                        </div>
-
-                        {/* Cloud/Disk Backup Safeguard */}
-                        <ProgressSafeguardModal />
-
-                        {/* Tucked Reset Option */}
+                        {/* Compact Level & XP Pill */}
                         <button
-                            onClick={() => {
-                                if (
-                                    confirm(
-                                        `This will permanently reset your ${
-                                            language === 'cpp' ? 'C++' : 'Python'
-                                        } progress.\n\nAre you sure you want to proceed?`
-                                    )
-                                ) {
-                                    resetProgress(language);
-                                }
-                            }}
-                            title={`Reset ${language === 'cpp' ? 'C++' : 'Python'} Track`}
-                            className="p-2 bg-red-950/25 text-red-400/80 hover:text-red-300 hover:bg-red-900/40 border border-red-900/40 rounded-xl transition-colors cursor-pointer"
+                            onClick={() => setActiveDashboardTab('achievements')}
+                            className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 hover:border-zinc-700 text-xs transition-colors cursor-pointer shrink-0"
+                            title="View Mastery & Milestones"
                         >
-                            <RotateCcw className="w-4 h-4" />
+                            <span className="font-mono font-semibold text-emerald-400">
+                                Lv.{playerStats.playerLevel}
+                            </span>
+                            <span className="text-zinc-600">•</span>
+                            <span className="text-zinc-300 font-medium">{playerStats.rank.title}</span>
+                            <span className="text-zinc-500 font-mono text-[11px] hidden lg:inline">
+                                ({curriculumCompletedCount}/{totalProblems})
+                            </span>
                         </button>
+
+                        {/* Streak Indicator */}
+                        <button
+                            onClick={() => setActiveDashboardTab('telemetry')}
+                            className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-900/90 border border-zinc-800 hover:border-zinc-700 text-xs font-medium text-zinc-300 cursor-pointer shrink-0"
+                            title="Daily Coding Streak"
+                        >
+                            <Flame className={`w-3.5 h-3.5 ${playerStats.currentStreak > 0 ? 'text-amber-400 fill-amber-400' : 'text-zinc-500'}`} />
+                            <span className="font-mono">{playerStats.currentStreak}d</span>
+                        </button>
+
+                        {/* Compact Safeguard Modal Button */}
+                        <ProgressSafeguardModal variant="badge" />
                     </div>
                 </div>
             </header>
 
-            <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-                {/* TOP HERO DECK: Active Main Quest (7 cols) + Operative Rank & Game Modes HUD (5 cols) */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                    {/* HERO CARD: CURRENT ACTIVE QUEST */}
-                    <div className="lg:col-span-7 relative rounded-3xl bg-gradient-to-br from-[#0c1428] via-[#091020] to-[#081a1c] border border-cyan-500/35 p-6 sm:p-8 shadow-[0_0_50px_rgba(6,182,212,0.12)] overflow-hidden flex flex-col justify-between">
-                        <div className="pointer-events-none absolute -top-24 -right-24 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl" />
-                        <div className="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 bg-emerald-500/10 rounded-full blur-3xl" />
-
-                        <div className="space-y-4 relative z-10">
-                            {/* Top Status Strip */}
+            <main className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+                {/* ===================================================================== */}
+                {/* HERO FOCUS SECTION: DESIGNED FOR CALM FORWARD MOMENTUM                */}
+                {/* ===================================================================== */}
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    {/* Primary Focus Card: Current Step on Your Path (8 cols) */}
+                    <div className="lg:col-span-8 rounded-2xl bg-[#101218] border border-zinc-800/90 p-6 sm:p-8 flex flex-col justify-between gap-6 relative overflow-hidden">
+                        <div className="space-y-4">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black uppercase tracking-widest bg-cyan-500/20 text-cyan-300 border border-cyan-400/40">
-                                        <Compass className="w-3.5 h-3.5 animate-spin" style={{ animationDuration: '10s' }} />
-                                        Active Main Quest
-                                    </span>
+                                <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
+                                    <span className="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                    <span>Current Focus</span>
                                     {nextLevelObj && (
-                                        <span className="text-xs font-bold px-3 py-1 rounded-full bg-slate-900/90 text-slate-300 border border-slate-700/80">
-                                            {nextLevelAct.codeName}: {nextLevelAct.title} • Level {nextLevelObj.number}
-                                        </span>
+                                        <>
+                                            <span className="text-zinc-600">•</span>
+                                            <span className="text-zinc-400">
+                                                {nextLevelAct.codeName}: {nextLevelAct.title}
+                                            </span>
+                                            <span className="text-zinc-600">•</span>
+                                            <span className="text-zinc-400">
+                                                Level {nextLevelObj.number} (Step {nextStepIndexInLevel} of {nextLevelProblems.length})
+                                            </span>
+                                        </>
                                     )}
                                 </div>
                                 {nextProblemObj && (
-                                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-mono font-extrabold bg-amber-500/20 text-amber-300 border border-amber-400/40 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
-                                        <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                                        +{getProblemXP(nextProblemObj)} XP BOUNTY
+                                    <span className="text-xs font-mono text-zinc-400 bg-zinc-900 px-2.5 py-0.5 rounded-md border border-zinc-800">
+                                        +{getProblemXP(nextProblemObj)} XP
                                     </span>
                                 )}
                             </div>
 
-                            {/* Quest Title & Details */}
                             {nextProblemObj && nextLevelObj ? (
-                                <div className="space-y-3 pt-1">
-                                    <div className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-                                        Sector {nextLevelObj.number}: {nextLevelObj.title}
-                                    </div>
-                                    <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight leading-tight">
+                                <div className="space-y-2.5">
+                                    <h1 className="text-2xl sm:text-3xl font-bold text-zinc-100 tracking-tight">
                                         {nextProblemObj.title}
                                     </h1>
-                                    <p className="text-sm text-slate-300/90 line-clamp-2 max-w-2xl">
-                                        {nextLevelObj.description}
+                                    <p className="text-sm text-zinc-400 leading-relaxed max-w-2xl line-clamp-2">
+                                        {nextLevelObj.title} — {nextLevelObj.description}
                                     </p>
-
-                                    {/* Concept Chips & Difficulty */}
                                     <div className="flex flex-wrap items-center gap-2 pt-1">
-                                        <span
-                                            className={`text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md border ${
-                                                nextProblemObj.difficulty === 'beginner' || nextProblemObj.difficulty === 'easy'
-                                                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                                    : nextProblemObj.difficulty === 'medium'
-                                                    ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                                                    : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                                            }`}
-                                        >
+                                        <span className="text-[11px] font-medium uppercase tracking-wider px-2 py-0.5 rounded bg-zinc-800/90 text-zinc-300 border border-zinc-700/60">
                                             {nextProblemObj.difficulty}
                                         </span>
                                         {nextProblemObj.concepts.slice(0, 4).map(c => (
                                             <span
                                                 key={c}
-                                                className="text-xs bg-slate-900/90 text-slate-300 px-2.5 py-0.5 rounded-md border border-slate-700/80 font-medium"
+                                                className="text-xs text-zinc-400 bg-zinc-900/80 px-2.5 py-0.5 rounded border border-zinc-800/80"
                                             >
-                                                #{c}
+                                                {c}
                                             </span>
                                         ))}
                                     </div>
                                 </div>
                             ) : (
-                                <div className="py-6">
-                                    <h2 className="text-2xl font-black text-emerald-400">
-                                        All 270 Campaign Quests Conquered!
+                                <div className="py-4">
+                                    <h2 className="text-xl font-bold text-emerald-400">
+                                        Path Complete
                                     </h2>
-                                    <p className="text-sm text-slate-300 mt-1">
-                                        You have completed every problem in this language track. Replay any sector or enter the Amazon OA Raid Hub!
+                                    <p className="text-sm text-zinc-400 mt-1">
+                                        You have solved all 270 problems in this track.
                                     </p>
                                 </div>
                             )}
                         </div>
 
-                        {/* Bottom Action & 10-Node Sector Progress */}
+                        {/* 10-Stone Stepping Path & Forward Action */}
                         {nextProblemObj && nextLevelObj && (
-                            <div className="pt-6 mt-6 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-                                <div className="space-y-2 flex-1">
-                                    <div className="flex items-center justify-between text-xs">
-                                        <span className="text-slate-400 font-semibold">
-                                            Level {nextLevelObj.number} Quest Chain
-                                        </span>
-                                        <span className="font-mono font-bold text-cyan-300">
-                                            {nextLevelSolvedCount} / {nextLevelProblems.length} Cleared
+                            <div className="pt-5 border-t border-zinc-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+                                <div className="space-y-2 flex-1 max-w-md">
+                                    <div className="flex items-center justify-between text-xs text-zinc-400">
+                                        <span>Level {nextLevelObj.number} Progress</span>
+                                        <span className="font-mono text-zinc-300">
+                                            {nextLevelSolvedCount} / {nextLevelProblems.length} completed
                                         </span>
                                     </div>
-                                    {/* 10-Node Visual Quest Chain */}
-                                    <div className="grid grid-cols-10 gap-1.5 max-w-md">
+                                    <div className="grid grid-cols-10 gap-1.5">
                                         {nextLevelProblems.map((prob, idx) => {
                                             const isDone = progress.completedProblems.includes(prob.id);
                                             const isCurrent = prob.id === nextProblemObj.id;
@@ -476,13 +442,13 @@ export default function Home() {
                                                 <button
                                                     key={prob.id}
                                                     onClick={() => router.push(`/problems/${prob.id}`)}
-                                                    title={`Q${idx + 1}: ${prob.title} (${isDone ? 'Solved' : 'Unsolved'})`}
-                                                    className={`h-2.5 rounded-sm transition-all cursor-pointer ${
+                                                    title={`Step ${idx + 1}: ${prob.title}`}
+                                                    className={`h-2 rounded-full transition-all cursor-pointer ${
                                                         isDone
-                                                            ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.6)]'
+                                                            ? 'bg-emerald-500/80 hover:bg-emerald-400'
                                                             : isCurrent
-                                                            ? 'bg-cyan-400 animate-pulse shadow-[0_0_10px_rgba(6,182,212,0.8)]'
-                                                            : 'bg-slate-800 hover:bg-slate-700'
+                                                            ? 'bg-zinc-100 ring-2 ring-emerald-500/40'
+                                                            : 'bg-zinc-800 hover:bg-zinc-700'
                                                     }`}
                                                 />
                                             );
@@ -490,375 +456,203 @@ export default function Home() {
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-3">
-                                    <button
-                                        onClick={() => router.push(`/problems/${nextProblemObj.id}`)}
-                                        className="w-full sm:w-auto px-6 py-3.5 bg-gradient-to-r from-cyan-500 via-blue-600 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-black rounded-2xl transition-all shadow-[0_0_30px_rgba(6,182,212,0.4)] hover:shadow-[0_0_40px_rgba(16,185,129,0.6)] flex items-center justify-center gap-2 text-sm cursor-pointer"
-                                    >
-                                        <Play className="w-4 h-4 fill-current" />
-                                        DEPLOY TO QUEST
-                                        <ArrowRight className="w-4 h-4" />
-                                    </button>
-                                </div>
+                                <button
+                                    onClick={() => router.push(`/problems/${nextProblemObj.id}`)}
+                                    className="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold rounded-xl transition-all flex items-center justify-center gap-2 text-sm cursor-pointer shrink-0"
+                                >
+                                    <span>Continue Path</span>
+                                    <ArrowRight className="w-4 h-4" />
+                                </button>
                             </div>
                         )}
                     </div>
 
-                    {/* RIGHT CARD: OPERATIVE CHARACTER HUD & QUICK-LAUNCH ARENAS */}
-                    <div className="lg:col-span-5 rounded-3xl bg-[#090e1c]/90 border border-slate-800/90 p-6 flex flex-col justify-between gap-5 shadow-2xl relative overflow-hidden">
-                        {/* Top Character Card */}
-                        <div className="space-y-4">
-                            <div className="flex items-center justify-between gap-3">
-                                <div className="flex items-center gap-3.5">
-                                    <div
-                                        className={`w-14 h-14 rounded-2xl border-2 flex flex-col items-center justify-center ${playerStats.rank.badgeBg} ${playerStats.rank.badgeBorder} ${playerStats.rank.glowShadow}`}
-                                    >
-                                        <span className="text-[10px] font-mono uppercase tracking-tighter text-slate-400 leading-none">
-                                            LVL
-                                        </span>
-                                        <span className="text-xl font-black text-white leading-tight">
-                                            {playerStats.playerLevel}
-                                        </span>
+                    {/* Right Companion Card: Quiet Mastery & Focused Modes (4 cols) */}
+                    <div className="lg:col-span-4 rounded-2xl bg-[#101218] border border-zinc-800/90 p-6 flex flex-col justify-between gap-5">
+                        {/* Player Rank & Thin XP Bar */}
+                        <div className="space-y-3">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500">
+                                        {playerStats.rank.tierName}
                                     </div>
-                                    <div>
-                                        <div className="text-[11px] font-mono uppercase tracking-widest text-slate-400">
-                                            {playerStats.rank.tierName}
-                                        </div>
-                                        <h2 className={`text-xl font-black ${playerStats.rank.accentColor} flex items-center gap-2`}>
-                                            <Crown className="w-5 h-5 text-amber-400" />
-                                            {playerStats.rank.title}
-                                        </h2>
-                                        <div className="text-xs text-slate-400">
-                                            Class:{' '}
-                                            <strong className="text-slate-200">
-                                                {language === 'cpp' ? 'C++17 Systems Vanguard' : 'Python 3 Core Operative'}
-                                            </strong>
-                                        </div>
+                                    <div className="text-lg font-bold text-zinc-100 flex items-center gap-2 mt-0.5">
+                                        <span>Level {playerStats.playerLevel}</span>
+                                        <span className="text-zinc-600">•</span>
+                                        <span className="text-emerald-400">{playerStats.rank.title}</span>
                                     </div>
                                 </div>
-
                                 <div className="text-right">
-                                    <div className="text-xs font-mono text-amber-400 font-bold">
+                                    <div className="text-xs font-mono font-semibold text-zinc-200">
                                         {playerStats.trackXP.toLocaleString()} XP
                                     </div>
-                                    <div className="text-[11px] text-slate-400">
-                                        {playerStats.unlockedAchievementsCount}/{playerStats.achievements.length} Trophies
+                                    <div className="text-[11px] text-zinc-500">
+                                        {completionPercentage}% of track
                                     </div>
                                 </div>
                             </div>
 
-                            {/* XP Bar to Next Player Level */}
-                            <div className="bg-slate-950/80 border border-slate-800/80 rounded-2xl p-3.5 space-y-2">
-                                <div className="flex justify-between text-xs font-semibold">
-                                    <span className="text-slate-400 flex items-center gap-1.5">
-                                        <Star className="w-3.5 h-3.5 text-amber-400" />
-                                        Next Rank Level ({playerStats.playerLevel + 1})
-                                    </span>
-                                    <span className="font-mono text-amber-300">
-                                        {playerStats.currentLevelXP} / {playerStats.nextLevelXP} XP ({playerStats.levelProgressPct}%)
-                                    </span>
-                                </div>
-                                <div className="w-full bg-slate-900 h-2.5 rounded-full overflow-hidden border border-slate-800">
+                            <div className="space-y-1.5">
+                                <div className="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden">
                                     <div
-                                        className="bg-gradient-to-r from-amber-500 via-yellow-400 to-emerald-400 h-full rounded-full transition-all duration-700 shadow-[0_0_12px_rgba(245,158,11,0.5)]"
+                                        className="bg-emerald-500/80 h-full rounded-full transition-all duration-500"
                                         style={{ width: `${Math.max(playerStats.levelProgressPct, 4)}%` }}
                                     />
                                 </div>
-                                <div className="flex justify-between text-[11px] text-slate-400 pt-0.5">
-                                    <span>
-                                        Campaign: <strong className="text-emerald-400">{curriculumCompletedCount}/{totalProblems}</strong> ({completionPercentage}%)
-                                    </span>
-                                    <span>
-                                        Sectors Cleared: <strong className="text-cyan-400">{playerStats.completedLevelsCount}/{playerStats.totalLevelsCount}</strong>
-                                    </span>
+                                <div className="flex justify-between text-[11px] text-zinc-500 font-mono">
+                                    <span>{curriculumCompletedCount} / {totalProblems} solved</span>
+                                    <span>{playerStats.nextLevelXP - playerStats.currentLevelXP} XP to Lv.{playerStats.playerLevel + 1}</span>
                                 </div>
                             </div>
                         </div>
 
-                        {/* 3 Quick-Launch Game Mode Tiles */}
-                        <div className="space-y-2">
-                            <div className="text-[11px] font-mono uppercase tracking-widest text-slate-400">
-                                Tactical Arenas &amp; Training Modes
+                        {/* Cohesive Monochrome Practice Modes List */}
+                        <div className="space-y-1.5 pt-3 border-t border-zinc-800/80">
+                            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 mb-2">
+                                Focused Modes
                             </div>
-                            <div className="grid grid-cols-3 gap-2.5">
+
+                            <button
+                                onClick={() => router.push('/interview-prep')}
+                                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/70 hover:bg-zinc-800/80 border border-zinc-800/80 flex items-center justify-between text-left transition-colors cursor-pointer group"
+                            >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                    <Award className="w-4 h-4 text-emerald-400 shrink-0" />
+                                    <div className="truncate">
+                                        <div className="text-xs font-semibold text-zinc-200 group-hover:text-white">
+                                            Amazon SDE 1 Intern Prep
+                                        </div>
+                                        <div className="text-[11px] text-zinc-500">
+                                            56 Basics &amp; 12 OA Challenges ({amzBasicsDone + amzChallengesDone}/68)
+                                        </div>
+                                    </div>
+                                </div>
+                                <ArrowRight className="w-3.5 h-3.5 text-zinc-500 group-hover:text-zinc-300 shrink-0" />
+                            </button>
+
+                            <div className="grid grid-cols-3 gap-1.5 pt-1">
                                 <button
                                     onClick={() => router.push('/interview')}
-                                    className="group p-3 rounded-2xl bg-gradient-to-b from-rose-950/40 to-slate-950 border border-rose-500/30 hover:border-rose-400/70 transition-all text-left flex flex-col justify-between gap-2 cursor-pointer"
+                                    className="p-2.5 rounded-xl bg-zinc-900/50 hover:bg-zinc-800/80 border border-zinc-800/70 text-left transition-colors cursor-pointer group"
                                 >
-                                    <div className="w-8 h-8 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-rose-400 group-hover:scale-110 transition-transform">
-                                        <ShieldAlert className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                        <div className="text-xs font-extrabold text-white group-hover:text-rose-300">
-                                            Boss Arena
-                                        </div>
-                                        <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
-                                            30m Timed Mock OA
-                                        </div>
-                                    </div>
+                                    <Clock className="w-3.5 h-3.5 text-zinc-400 group-hover:text-emerald-400 mb-1" />
+                                    <div className="text-xs font-medium text-zinc-200">Mock OA</div>
+                                    <div className="text-[10px] text-zinc-500">30m Timer</div>
                                 </button>
 
                                 <button
                                     onClick={() => router.push('/last-minute')}
-                                    className="group p-3 rounded-2xl bg-gradient-to-b from-amber-950/40 to-slate-950 border border-amber-500/30 hover:border-amber-400/70 transition-all text-left flex flex-col justify-between gap-2 cursor-pointer"
+                                    className="p-2.5 rounded-xl bg-zinc-900/50 hover:bg-zinc-800/80 border border-zinc-800/70 text-left transition-colors cursor-pointer group"
                                 >
-                                    <div className="w-8 h-8 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 group-hover:scale-110 transition-transform">
-                                        <Zap className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                        <div className="text-xs font-extrabold text-white group-hover:text-amber-300">
-                                            Codex Vault
-                                        </div>
-                                        <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
-                                            Cheat Sheets &amp; Big-O
-                                        </div>
-                                    </div>
+                                    <BookOpen className="w-3.5 h-3.5 text-zinc-400 group-hover:text-emerald-400 mb-1" />
+                                    <div className="text-xs font-medium text-zinc-200">Notes</div>
+                                    <div className="text-[10px] text-zinc-500">Cheat Sheet</div>
                                 </button>
 
                                 <button
                                     onClick={() => router.push('/review')}
-                                    className="group p-3 rounded-2xl bg-gradient-to-b from-violet-950/40 to-slate-950 border border-violet-500/30 hover:border-violet-400/70 transition-all text-left flex flex-col justify-between gap-2 cursor-pointer"
+                                    className="p-2.5 rounded-xl bg-zinc-900/50 hover:bg-zinc-800/80 border border-zinc-800/70 text-left transition-colors cursor-pointer group"
                                 >
-                                    <div className="w-8 h-8 rounded-xl bg-violet-500/15 border border-violet-500/30 flex items-center justify-center text-violet-400 group-hover:scale-110 transition-transform">
-                                        <Brain className="w-4 h-4" />
-                                    </div>
-                                    <div>
-                                        <div className="text-xs font-extrabold text-white group-hover:text-violet-300">
-                                            Skill Dojo
-                                        </div>
-                                        <div className="text-[10px] text-slate-400 leading-tight mt-0.5">
-                                            Weak-Concept Drills
-                                        </div>
-                                    </div>
+                                    <Brain className="w-3.5 h-3.5 text-zinc-400 group-hover:text-emerald-400 mb-1" />
+                                    <div className="text-xs font-medium text-zinc-200">Review</div>
+                                    <div className="text-[10px] text-zinc-500">Weak Areas</div>
                                 </button>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* SPECIAL OPERATIONS RAID BANNER: AMAZON SDE 1 INTERN OA PREP */}
-                <section className="rounded-3xl bg-gradient-to-r from-amber-950/40 via-[#0b1120] to-emerald-950/35 border border-amber-500/40 p-6 sm:p-7 shadow-[0_0_45px_rgba(245,158,11,0.1)] relative overflow-hidden">
-                    <div className="pointer-events-none absolute top-0 right-0 w-80 h-80 bg-amber-500/10 rounded-full blur-3xl -mr-28 -mt-28" />
-
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                        <div className="space-y-2 max-w-2xl">
-                            <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40 flex items-center gap-1.5">
-                                    <Award className="w-3.5 h-3.5" /> Special Operations Campaign
-                                </span>
-                                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
-                                    Amazon SDE 1 Intern • Virtual Assessment
-                                </span>
-                            </div>
-                            <h2 className="text-xl sm:text-2xl font-black text-white">
-                                Amazon SDE 1 Intern OA Raid Hub (C++17 &amp; Python 3)
-                            </h2>
-                            <p className="text-xs sm:text-sm text-slate-300/90 leading-relaxed">
-                                Conquer the <strong>56 Zero-to-Hero Basics</strong> (7 progressive stages with built-in Mini-Lessons), then defeat <strong>12 Authentic Amazon OA Boss Problems</strong>.
-                            </p>
-                        </div>
-
-                        {/* Compact Dual Raid Modules */}
-                        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 shrink-0">
-                            {/* Phase 1 Module */}
-                            <div className="bg-slate-950/85 border border-emerald-500/35 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 min-w-[185px]">
-                                <div>
-                                    <div className="flex items-center justify-between text-[11px] font-bold text-emerald-400 mb-1">
-                                        <span className="flex items-center gap-1">
-                                            <Layers className="w-3.5 h-3.5" /> Phase 1: Basics
-                                        </span>
-                                        <span className="font-mono">{amzBasicsDone}/{amzBasics.length}</span>
-                                    </div>
-                                    <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                                        <div
-                                            className="bg-emerald-400 h-full rounded-full"
-                                            style={{ width: `${Math.max((amzBasicsDone / Math.max(amzBasics.length, 1)) * 100, 3)}%` }}
-                                        />
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => nextAmzBasic && router.push(`/problems/${nextAmzBasic.id}`)}
-                                    className="w-full py-2 bg-emerald-600/90 hover:bg-emerald-500 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                                >
-                                    <Play className="w-3 h-3 fill-current" /> Practice Basics
-                                </button>
-                            </div>
-
-                            {/* Phase 2 Module */}
-                            <div className="bg-slate-950/85 border border-amber-500/35 rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 min-w-[185px]">
-                                <div>
-                                    <div className="flex items-center justify-between text-[11px] font-bold text-amber-400 mb-1">
-                                        <span className="flex items-center gap-1">
-                                            <Flame className="w-3.5 h-3.5" /> Phase 2: OA Bosses
-                                        </span>
-                                        <span className="font-mono">{amzChallengesDone}/{amzChallenges.length}</span>
-                                    </div>
-                                    <div className="w-full bg-slate-800 h-1.5 rounded-full overflow-hidden">
-                                        <div
-                                            className="bg-amber-400 h-full rounded-full"
-                                            style={{ width: `${Math.max((amzChallengesDone / Math.max(amzChallenges.length, 1)) * 100, 3)}%` }}
-                                        />
-                                    </div>
-                                </div>
-                                <button
-                                    onClick={() => nextAmzChallenge && router.push(`/problems/${nextAmzChallenge.id}`)}
-                                    className="w-full py-2 bg-amber-600/90 hover:bg-amber-500 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                                >
-                                    <Zap className="w-3 h-3" /> Fight OA Boss
-                                </button>
-                            </div>
-
-                            {/* Full Raid Hub Button */}
-                            <button
-                                onClick={() => router.push('/interview-prep')}
-                                className="px-5 py-3.5 bg-gradient-to-br from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black rounded-2xl transition-all shadow-[0_0_25px_rgba(245,158,11,0.3)] flex flex-col items-center justify-center gap-1 text-xs cursor-pointer"
-                            >
-                                <span className="uppercase tracking-wider text-[10px] opacity-80">Full Briefing</span>
-                                <span className="flex items-center gap-1 text-sm">
-                                    Open Raid Hub <ArrowRight className="w-4 h-4" />
-                                </span>
-                            </button>
-                        </div>
-                    </div>
-                </section>
-
-                {/* COMMAND DECK VIEW SWITCHER TABS */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/90 pb-4">
-                    <div className="flex flex-wrap items-center gap-2">
-                        <button
-                            onClick={() => setActiveDashboardTab('campaign')}
-                            className={`px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-all flex items-center gap-2 cursor-pointer ${
-                                activeDashboardTab === 'campaign'
-                                    ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-[0_0_20px_rgba(6,182,212,0.35)]'
-                                    : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
-                            }`}
-                        >
-                            <Compass className="w-4 h-4" />
-                            <span>Campaign World Map</span>
-                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-black/30">
-                                27 Levels
-                            </span>
-                        </button>
-
-                        <button
-                            onClick={() => setActiveDashboardTab('achievements')}
-                            className={`px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-all flex items-center gap-2 cursor-pointer ${
-                                activeDashboardTab === 'achievements'
-                                    ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 shadow-[0_0_20px_rgba(245,158,11,0.35)]'
-                                    : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
-                            }`}
-                        >
-                            <Trophy className="w-4 h-4" />
-                            <span>Trophies &amp; Skill Tree</span>
-                            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-black/20">
-                                {playerStats.unlockedAchievementsCount}/{playerStats.achievements.length}
-                            </span>
-                        </button>
-
-                        <button
-                            onClick={() => setActiveDashboardTab('telemetry')}
-                            className={`px-5 py-2.5 rounded-2xl text-xs sm:text-sm font-extrabold transition-all flex items-center gap-2 cursor-pointer ${
-                                activeDashboardTab === 'telemetry'
-                                    ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.35)]'
-                                    : 'bg-slate-900/80 text-slate-400 hover:text-white border border-slate-800'
-                            }`}
-                        >
-                            <Activity className="w-4 h-4" />
-                            <span>Daily Activity Matrix</span>
-                        </button>
-                    </div>
-
-                    {activeDashboardTab === 'campaign' && (
-                        <button
-                            onClick={jumpToActiveLevel}
-                            className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-300 border border-cyan-500/30 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                        >
-                            <Target className="w-3.5 h-3.5" />
-                            Jump to Active Level ({nextLevelObj ? `Lv ${nextLevelObj.number}` : 'Lv 1'})
-                        </button>
-                    )}
+                {/* Mobile Navigation Tabs (shown on small screens) */}
+                <div className="flex md:hidden items-center gap-2 border-b border-zinc-800 pb-3 overflow-x-auto">
+                    <button
+                        onClick={() => setActiveDashboardTab('campaign')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium shrink-0 ${
+                            activeDashboardTab === 'campaign' ? 'bg-zinc-800 text-white' : 'text-zinc-400'
+                        }`}
+                    >
+                        Curriculum Path
+                    </button>
+                    <button
+                        onClick={() => router.push('/interview-prep')}
+                        className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-400 shrink-0"
+                    >
+                        Amazon Prep
+                    </button>
+                    <button
+                        onClick={() => setActiveDashboardTab('achievements')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium shrink-0 ${
+                            activeDashboardTab === 'achievements' ? 'bg-zinc-800 text-white' : 'text-zinc-400'
+                        }`}
+                    >
+                        Milestones
+                    </button>
+                    <button
+                        onClick={() => setActiveDashboardTab('telemetry')}
+                        className={`px-3.5 py-1.5 rounded-lg text-xs font-medium shrink-0 ${
+                            activeDashboardTab === 'telemetry' ? 'bg-zinc-800 text-white' : 'text-zinc-400'
+                        }`}
+                    >
+                        Activity
+                    </button>
                 </div>
 
                 {/* ===================================================================== */}
-                {/* TAB 1: PAGINATED CAMPAIGN WORLD MAP (5 ACTS • 27 LEVELS)              */}
+                {/* TAB 1: PAGINATED CURRICULUM PATH (5 LEVELS PER PAGE)                  */}
                 {/* ===================================================================== */}
                 {activeDashboardTab === 'campaign' && (
-                    <div className="space-y-6">
-                        {/* World Act Selector Bar (5 Acts + All) */}
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                    <section className="space-y-5">
+                        {/* Section Header + Chapter Filter Pills */}
+                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-zinc-800/80 pb-4">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                <button
+                                    onClick={() => {
+                                        setSelectedActId('all');
+                                        setCurrentPage(1);
+                                    }}
+                                    className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                                        selectedActId === 'all'
+                                            ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                                            : 'bg-zinc-900/80 text-zinc-400 hover:text-zinc-200 border border-zinc-800/80'
+                                    }`}
+                                >
+                                    All Chapters (27)
+                                </button>
+
+                                {CAMPAIGN_ACTS.map((act) => {
+                                    const isSelected = selectedActId === act.id;
+                                    return (
+                                        <button
+                                            key={act.id}
+                                            onClick={() => {
+                                                setSelectedActId(act.id);
+                                                setCurrentPage(1);
+                                            }}
+                                            className={`px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                                                isSelected
+                                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold'
+                                                    : 'bg-zinc-900/80 text-zinc-400 hover:text-zinc-200 border border-zinc-800/80'
+                                            }`}
+                                        >
+                                            {act.codeName}: {act.title}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+
                             <button
-                                onClick={() => {
-                                    setSelectedActId('all');
-                                    setCurrentPage(1);
-                                }}
-                                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                                    selectedActId === 'all'
-                                        ? 'bg-gradient-to-br from-cyan-500/20 to-blue-600/10 border-cyan-400 text-white shadow-[0_0_20px_rgba(6,182,212,0.2)]'
-                                        : 'bg-[#090e1c]/80 border-slate-800/90 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                                }`}
+                                onClick={jumpToActiveLevel}
+                                className="self-start md:self-auto text-xs text-emerald-400 hover:text-emerald-300 font-medium flex items-center gap-1.5 cursor-pointer shrink-0"
                             >
-                                <div className="text-[10px] font-mono uppercase tracking-widest text-cyan-400 font-bold">
-                                    FULL CAMPAIGN
-                                </div>
-                                <div className="text-sm font-black text-white mt-0.5">All 5 Acts</div>
-                                <div className="text-[11px] text-slate-400 mt-1">Levels 1–27</div>
+                                <Target className="w-3.5 h-3.5" />
+                                <span>Jump to Current Level (Lv.{nextLevelObj ? nextLevelObj.number : 1})</span>
                             </button>
-
-                            {CAMPAIGN_ACTS.map((act) => {
-                                const actLevels = activeLevels.filter(
-                                    l => l.number >= act.minLevel && l.number <= act.maxLevel
-                                );
-                                const actProblems = activeProblems.filter(p =>
-                                    actLevels.some(l => l.id === p.levelId)
-                                );
-                                const actSolved = actProblems.filter(p =>
-                                    progress.completedProblems.includes(p.id)
-                                ).length;
-                                const isSelected = selectedActId === act.id;
-
-                                return (
-                                    <button
-                                        key={act.id}
-                                        onClick={() => {
-                                            setSelectedActId(act.id);
-                                            setCurrentPage(1);
-                                        }}
-                                        className={`p-3 rounded-2xl border text-left transition-all cursor-pointer ${
-                                            isSelected
-                                                ? `bg-gradient-to-br ${act.bgAccent} ${act.borderAccent} text-white shadow-lg`
-                                                : 'bg-[#090e1c]/80 border-slate-800/90 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                                        }`}
-                                    >
-                                        <div className="flex items-center justify-between">
-                                            <span className={`text-[10px] font-mono uppercase tracking-widest font-bold ${act.accent}`}>
-                                                {act.codeName}
-                                            </span>
-                                            <span className="text-[10px] font-mono text-slate-400">
-                                                Lv {act.minLevel}–{act.maxLevel}
-                                            </span>
-                                        </div>
-                                        <div className="text-sm font-black text-white mt-0.5 truncate">
-                                            {act.title}
-                                        </div>
-                                        <div className="w-full bg-slate-900 h-1 rounded-full overflow-hidden mt-2">
-                                            <div
-                                                className="bg-emerald-400 h-full rounded-full"
-                                                style={{
-                                                    width: `${(actSolved / Math.max(actProblems.length, 1)) * 100}%`
-                                                }}
-                                            />
-                                        </div>
-                                    </button>
-                                );
-                            })}
                         </div>
 
-                        {/* Search, Status Filter & Top Pagination Bar */}
-                        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-[#090e1c]/90 border border-slate-800/90 rounded-2xl p-4">
-                            {/* Search Input + Status Filter Pills */}
-                            <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-1">
-                                <div className="relative flex-1 max-w-sm">
-                                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        {/* Search, Status Filter & Top Page Controls */}
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex flex-wrap items-center gap-2 flex-1">
+                                <div className="relative w-full sm:w-64">
+                                    <Search className="w-3.5 h-3.5 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                                     <input
                                         type="text"
                                         value={searchQuery}
@@ -866,12 +660,12 @@ export default function Home() {
                                             setSearchQuery(e.target.value);
                                             setCurrentPage(1);
                                         }}
-                                        placeholder="Search levels, quests, or concepts..."
-                                        className="w-full bg-slate-950 border border-slate-800 focus:border-cyan-500/60 rounded-xl pl-10 pr-4 py-2 text-xs text-slate-100 placeholder-slate-500 outline-none transition-colors"
+                                        placeholder="Filter levels or concepts..."
+                                        className="w-full bg-[#101218] border border-zinc-800 focus:border-zinc-600 rounded-lg pl-8 pr-3 py-1.5 text-xs text-zinc-200 placeholder-zinc-500 outline-none"
                                     />
                                 </div>
 
-                                <div className="flex items-center gap-1.5 flex-wrap">
+                                <div className="flex items-center gap-1">
                                     {(['all', 'unlocked', 'completed', 'locked'] as const).map((st) => (
                                         <button
                                             key={st}
@@ -879,10 +673,10 @@ export default function Home() {
                                                 setStatusFilter(st);
                                                 setCurrentPage(1);
                                             }}
-                                            className={`px-3 py-1.5 rounded-xl text-xs font-bold capitalize transition-colors cursor-pointer ${
+                                            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors cursor-pointer ${
                                                 statusFilter === st
-                                                    ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                                                    : 'bg-slate-900 text-slate-400 hover:text-slate-200 border border-slate-800'
+                                                    ? 'bg-zinc-800 text-zinc-100'
+                                                    : 'text-zinc-500 hover:text-zinc-300'
                                             }`}
                                         >
                                             {st === 'unlocked' ? 'In Progress' : st}
@@ -891,56 +685,45 @@ export default function Home() {
                                 </div>
                             </div>
 
-                            {/* Top Pagination Controls */}
-                            <div className="flex items-center justify-between sm:justify-end gap-3">
-                                <span className="text-xs font-mono text-slate-400">
-                                    Page <strong className="text-white">{currentPage}</strong> of{' '}
-                                    <strong className="text-white">{totalPages}</strong> ({filteredLevels.length} Levels)
+                            {/* Compact Page Switcher */}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                                <span className="text-xs text-zinc-500 mr-1 font-mono">
+                                    Page {currentPage} of {totalPages}
                                 </span>
-                                <div className="flex items-center gap-1">
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                                    disabled={currentPage <= 1}
+                                    className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                                >
+                                    <ChevronLeft className="w-3.5 h-3.5" />
+                                </button>
+                                {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
                                     <button
-                                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                                        disabled={currentPage <= 1}
-                                        className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-                                        title="Previous Page"
+                                        key={pageNum}
+                                        onClick={() => setCurrentPage(pageNum)}
+                                        className={`w-7 h-7 rounded-lg text-xs font-mono transition-colors cursor-pointer ${
+                                            currentPage === pageNum
+                                                ? 'bg-zinc-100 text-zinc-950 font-semibold'
+                                                : 'bg-zinc-900 text-zinc-400 hover:text-zinc-200 border border-zinc-800'
+                                        }`}
                                     >
-                                        <ChevronLeft className="w-4 h-4" />
+                                        {pageNum}
                                     </button>
-                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
-                                        <button
-                                            key={pageNum}
-                                            onClick={() => setCurrentPage(pageNum)}
-                                            className={`w-8 h-8 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                                                currentPage === pageNum
-                                                    ? 'bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.4)]'
-                                                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-                                            }`}
-                                        >
-                                            {pageNum}
-                                        </button>
-                                    ))}
-                                    <button
-                                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                                        disabled={currentPage >= totalPages}
-                                        className="p-2 rounded-xl bg-slate-900 border border-slate-800 text-slate-300 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-                                        title="Next Page"
-                                    >
-                                        <ChevronRight className="w-4 h-4" />
-                                    </button>
-                                </div>
+                                ))}
+                                <button
+                                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                                    disabled={currentPage >= totalPages}
+                                    className="p-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white disabled:opacity-30 cursor-pointer"
+                                >
+                                    <ChevronRight className="w-3.5 h-3.5" />
+                                </button>
                             </div>
                         </div>
 
-                        {/* PAGINATED LEVEL CARDS (5 PER PAGE) */}
+                        {/* Paginated 5 Level Rows */}
                         {paginatedLevels.length === 0 ? (
-                            <div className="rounded-3xl bg-[#090e1c]/80 border border-slate-800 p-12 text-center space-y-3">
-                                <Compass className="w-10 h-10 text-slate-500 mx-auto" />
-                                <h3 className="text-lg font-bold text-slate-300">
-                                    No Campaign Sectors Match Your Filter
-                                </h3>
-                                <p className="text-xs text-slate-500">
-                                    Try clearing your search query or switching the Act / Status filter back to All.
-                                </p>
+                            <div className="rounded-2xl bg-[#101218] border border-zinc-800/80 p-12 text-center space-y-2">
+                                <div className="text-sm font-medium text-zinc-300">No levels match your filter</div>
                                 <button
                                     onClick={() => {
                                         setSelectedActId('all');
@@ -948,13 +731,13 @@ export default function Home() {
                                         setSearchQuery('');
                                         setCurrentPage(1);
                                     }}
-                                    className="px-4 py-2 rounded-xl bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-bold cursor-pointer"
+                                    className="text-xs text-emerald-400 hover:underline cursor-pointer"
                                 >
-                                    Reset Filters
+                                    Reset filters
                                 </button>
                             </div>
                         ) : (
-                            <div className="space-y-4">
+                            <div className="space-y-3">
                                 {paginatedLevels.map((level) => {
                                     const unlocked = isLevelUnlocked(level.id);
                                     const levelProblems = activeProblems.filter(p => p.levelId === level.id);
@@ -963,214 +746,177 @@ export default function Home() {
                                     ).length;
                                     const isCompleted =
                                         levelProblems.length > 0 && completedInLevel === levelProblems.length;
+                                    const isCurrentLevel = nextLevelObj?.id === level.id;
                                     const isExpanded = expandedLevelId === level.id;
                                     const act = getActForLevelNumber(level.number);
-                                    const levelTotalXP = levelProblems.reduce((sum, p) => sum + getProblemXP(p), 0);
 
                                     return (
                                         <div
                                             key={level.id}
-                                            className={`rounded-3xl border transition-all overflow-hidden ${
+                                            className={`rounded-2xl border transition-all overflow-hidden ${
                                                 !unlocked
-                                                    ? 'bg-[#070b14]/60 border-slate-800/70 opacity-65'
-                                                    : isCompleted
-                                                    ? 'bg-gradient-to-r from-emerald-950/25 via-[#09121e] to-emerald-950/15 border-emerald-500/40 shadow-[0_0_25px_rgba(16,185,129,0.08)]'
-                                                    : 'bg-[#090f1e]/95 border-slate-800 hover:border-cyan-500/40 shadow-xl'
+                                                    ? 'bg-[#0c0d12]/50 border-zinc-900 opacity-55'
+                                                    : isCurrentLevel
+                                                    ? 'bg-[#11141c] border-emerald-500/35'
+                                                    : 'bg-[#101218] border-zinc-800/85 hover:border-zinc-700'
                                             }`}
                                         >
-                                            <div className="p-6">
-                                                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-                                                    {/* Left Sector Info */}
-                                                    <div className="flex items-start gap-4 flex-1">
-                                                        {/* Sector Number Emblem */}
-                                                        <div
-                                                            className={`w-14 h-14 rounded-2xl border flex flex-col items-center justify-center shrink-0 ${
-                                                                !unlocked
-                                                                    ? 'bg-slate-900 border-slate-800 text-slate-500'
-                                                                    : isCompleted
-                                                                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
-                                                                    : 'bg-cyan-500/15 border-cyan-500/40 text-cyan-300 shadow-[0_0_15px_rgba(6,182,212,0.2)]'
-                                                            }`}
-                                                        >
-                                                            <span className="text-[10px] font-mono uppercase tracking-tighter opacity-75">
-                                                                SECTOR
-                                                            </span>
-                                                            <span className="text-xl font-black leading-none mt-0.5">
-                                                                {String(level.number).padStart(2, '0')}
-                                                            </span>
-                                                        </div>
-
-                                                        <div className="space-y-2 flex-1">
-                                                            <div className="flex flex-wrap items-center gap-2">
-                                                                <span className={`text-[10px] font-mono uppercase tracking-widest font-extrabold px-2.5 py-0.5 rounded-md bg-slate-900 border border-slate-800 ${act.accent}`}>
-                                                                    {act.codeName} • {act.title}
-                                                                </span>
-                                                                <span className="text-[11px] font-mono text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-md border border-amber-500/20">
-                                                                    +{levelTotalXP} XP Pool
-                                                                </span>
-                                                                {isCompleted && (
-                                                                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-md border border-emerald-500/30">
-                                                                        <CheckCircle2 className="w-3.5 h-3.5" /> SECTOR CONQUERED
-                                                                    </span>
-                                                                )}
-                                                                {!unlocked && (
-                                                                    <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 bg-slate-900 px-2.5 py-0.5 rounded-md border border-slate-800">
-                                                                        <Lock className="w-3.5 h-3.5" /> Locked (Clear 70% of Lv {level.number - 1})
-                                                                    </span>
-                                                                )}
-                                                            </div>
-
-                                                            <h3 className="text-xl font-black text-white">
-                                                                {level.title}
-                                                            </h3>
-                                                            <p className="text-xs sm:text-sm text-slate-400 max-w-2xl">
-                                                                {level.description}
-                                                            </p>
-
-                                                            {/* Concept Pills */}
-                                                            <div className="flex flex-wrap gap-1.5 pt-1">
-                                                                {level.whatYouWillLearn.slice(0, 5).map(skill => (
-                                                                    <span
-                                                                        key={skill}
-                                                                        className="text-[11px] bg-slate-950/90 text-slate-300 px-2.5 py-0.5 rounded-md border border-slate-800/90"
-                                                                    >
-                                                                        {skill}
-                                                                    </span>
-                                                                ))}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-
-                                                    {/* Right Progress Nodes & Actions */}
-                                                    <div className="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end justify-between gap-4 shrink-0">
-                                                        {/* 10-Quest Mini Segment Bar */}
-                                                        <div className="space-y-1.5 min-w-[200px]">
-                                                            <div className="flex items-center justify-between text-xs">
-                                                                <span className="text-slate-400 font-medium">Quest Completion</span>
-                                                                <span className="font-mono font-bold text-emerald-400">
-                                                                    {completedInLevel} / {levelProblems.length}
-                                                                </span>
-                                                            </div>
-                                                            <div className="grid grid-cols-10 gap-1">
-                                                                {levelProblems.map((prob, idx) => {
-                                                                    const done = progress.completedProblems.includes(prob.id);
-                                                                    return (
-                                                                        <div
-                                                                            key={prob.id}
-                                                                            title={`Q${idx + 1}: ${prob.title}`}
-                                                                            className={`h-2 rounded-xs ${
-                                                                                done
-                                                                                    ? 'bg-emerald-400 shadow-[0_0_6px_rgba(16,185,129,0.5)]'
-                                                                                    : unlocked
-                                                                                    ? 'bg-slate-800'
-                                                                                    : 'bg-slate-900'
-                                                                            }`}
-                                                                        />
-                                                                    );
-                                                                })}
-                                                            </div>
-                                                        </div>
-
-                                                        {/* Action Buttons */}
-                                                        {unlocked && (
-                                                            <div className="flex items-center gap-2.5">
-                                                                <button
-                                                                    onClick={() =>
-                                                                        setExpandedLevelId(isExpanded ? null : level.id)
-                                                                    }
-                                                                    className="px-3.5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                                                                >
-                                                                    <span>
-                                                                        {isExpanded ? 'Hide Quests' : `Inspect ${levelProblems.length} Quests`}
-                                                                    </span>
-                                                                    {isExpanded ? (
-                                                                        <ChevronUp className="w-3.5 h-3.5" />
-                                                                    ) : (
-                                                                        <ChevronDown className="w-3.5 h-3.5" />
-                                                                    )}
-                                                                </button>
-
-                                                                <button
-                                                                    onClick={() => {
-                                                                        const firstUncompleted = levelProblems.find(
-                                                                            p => !progress.completedProblems.includes(p.id)
-                                                                        );
-                                                                        const target = firstUncompleted || levelProblems[0];
-                                                                        if (target) router.push(`/problems/${target.id}`);
-                                                                    }}
-                                                                    className={`px-5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all cursor-pointer ${
-                                                                        isCompleted
-                                                                            ? 'bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/40'
-                                                                            : 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 shadow-[0_0_20px_rgba(6,182,212,0.3)]'
-                                                                    }`}
-                                                                >
-                                                                    <Play className="w-3.5 h-3.5 fill-current" />
-                                                                    <span>{isCompleted ? 'Replay Sector' : completedInLevel > 0 ? 'Continue' : 'Start Sector'}</span>
-                                                                </button>
-                                                            </div>
+                                            <div className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5">
+                                                {/* Left Level Details */}
+                                                <div className="flex items-start gap-4 flex-1 min-w-0">
+                                                    <div
+                                                        className={`w-11 h-11 rounded-xl border flex items-center justify-center font-mono text-sm font-semibold shrink-0 ${
+                                                            !unlocked
+                                                                ? 'bg-zinc-900/60 border-zinc-800 text-zinc-600'
+                                                                : isCompleted
+                                                                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                                                                : isCurrentLevel
+                                                                ? 'bg-zinc-100 text-zinc-950 border-zinc-100'
+                                                                : 'bg-zinc-900 border-zinc-800 text-zinc-300'
+                                                        }`}
+                                                    >
+                                                        {isCompleted ? (
+                                                            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                                        ) : !unlocked ? (
+                                                            <Lock className="w-3.5 h-3.5 text-zinc-600" />
+                                                        ) : (
+                                                            String(level.number).padStart(2, '0')
                                                         )}
                                                     </div>
+
+                                                    <div className="space-y-1.5 flex-1 min-w-0">
+                                                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                                                            <span className="font-mono text-zinc-500">
+                                                                Level {level.number} • {act.codeName}: {act.title}
+                                                            </span>
+                                                            {isCurrentLevel && !isCompleted && (
+                                                                <span className="text-[11px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.2 rounded border border-emerald-500/20">
+                                                                    Current
+                                                                </span>
+                                                            )}
+                                                        </div>
+
+                                                        <h3 className="text-base sm:text-lg font-semibold text-zinc-100 truncate">
+                                                            {level.title}
+                                                        </h3>
+                                                        <p className="text-xs text-zinc-400 line-clamp-1">
+                                                            {level.description}
+                                                        </p>
+                                                    </div>
+                                                </div>
+
+                                                {/* Right 10-Stone Mini Bar & Action Buttons */}
+                                                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between md:justify-end gap-4 shrink-0">
+                                                    <div className="w-36 space-y-1.5">
+                                                        <div className="flex justify-between text-[11px] font-mono">
+                                                            <span className="text-zinc-500">Steps</span>
+                                                            <span className={completedInLevel > 0 ? 'text-emerald-400' : 'text-zinc-500'}>
+                                                                {completedInLevel}/{levelProblems.length}
+                                                            </span>
+                                                        </div>
+                                                        <div className="grid grid-cols-10 gap-1">
+                                                            {levelProblems.map((prob) => {
+                                                                const done = progress.completedProblems.includes(prob.id);
+                                                                return (
+                                                                    <div
+                                                                        key={prob.id}
+                                                                        className={`h-1.5 rounded-full ${
+                                                                            done
+                                                                                ? 'bg-emerald-500/80'
+                                                                                : 'bg-zinc-800'
+                                                                        }`}
+                                                                    />
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    </div>
+
+                                                    {unlocked ? (
+                                                        <div className="flex items-center gap-2">
+                                                            <button
+                                                                onClick={() =>
+                                                                    setExpandedLevelId(isExpanded ? null : level.id)
+                                                                }
+                                                                className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800 text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                                                            >
+                                                                <span>{isExpanded ? 'Hide' : 'Steps'}</span>
+                                                                {isExpanded ? (
+                                                                    <ChevronUp className="w-3.5 h-3.5" />
+                                                                ) : (
+                                                                    <ChevronDown className="w-3.5 h-3.5" />
+                                                                )}
+                                                            </button>
+
+                                                            <button
+                                                                onClick={() => {
+                                                                    const firstUncompleted = levelProblems.find(
+                                                                        p => !progress.completedProblems.includes(p.id)
+                                                                    );
+                                                                    const target = firstUncompleted || levelProblems[0];
+                                                                    if (target) router.push(`/problems/${target.id}`);
+                                                                }}
+                                                                className={`px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                                                                    isCompleted
+                                                                        ? 'bg-zinc-900 hover:bg-zinc-800 text-zinc-300 border border-zinc-800'
+                                                                        : isCurrentLevel
+                                                                        ? 'bg-emerald-500 hover:bg-emerald-400 text-zinc-950'
+                                                                        : 'bg-zinc-100 hover:bg-white text-zinc-950'
+                                                                }`}
+                                                            >
+                                                                <span>
+                                                                    {isCompleted
+                                                                        ? 'Review'
+                                                                        : completedInLevel > 0
+                                                                        ? 'Continue'
+                                                                        : 'Start'}
+                                                                </span>
+                                                                <ArrowRight className="w-3.5 h-3.5" />
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-xs text-zinc-600 font-mono px-2">
+                                                            Locked
+                                                        </span>
+                                                    )}
                                                 </div>
                                             </div>
 
-                                            {/* EXPANDABLE 10-QUEST DRAWER */}
+                                            {/* Expandable 10-Step Drawer */}
                                             {unlocked && isExpanded && (
-                                                <div className="bg-[#060913]/95 border-t border-slate-800/90 p-5 sm:p-6">
-                                                    <div className="flex items-center justify-between mb-4">
-                                                        <span className="text-xs font-mono uppercase tracking-widest text-cyan-400 font-bold">
-                                                            Sector {level.number} Mission Nodes ({completedInLevel}/{levelProblems.length} Cleared)
-                                                        </span>
-                                                        <span className="text-xs text-slate-400">
-                                                            Click any quest node to deploy directly into the battle arena
-                                                        </span>
-                                                    </div>
-                                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                                                <div className="bg-[#0b0d12] border-t border-zinc-800/80 p-5">
+                                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2.5">
                                                         {levelProblems.map((prob, idx) => {
                                                             const isProbSolved = progress.completedProblems.includes(prob.id);
-                                                            const xp = getProblemXP(prob);
+                                                            const isNextUp = prob.id === nextProblemObj?.id;
                                                             return (
                                                                 <button
                                                                     key={prob.id}
                                                                     onClick={() => router.push(`/problems/${prob.id}`)}
-                                                                    className={`group p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-3 cursor-pointer ${
+                                                                    className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between gap-2.5 cursor-pointer group ${
                                                                         isProbSolved
-                                                                            ? 'bg-emerald-950/20 border-emerald-500/35 hover:border-emerald-400'
-                                                                            : 'bg-slate-900/70 border-slate-800 hover:border-cyan-500/50 hover:bg-slate-900'
+                                                                            ? 'bg-emerald-950/15 border-emerald-500/25 hover:border-emerald-500/40'
+                                                                            : isNextUp
+                                                                            ? 'bg-zinc-900 border-zinc-600'
+                                                                            : 'bg-zinc-900/40 border-zinc-800/80 hover:border-zinc-700'
                                                                     }`}
                                                                 >
                                                                     <div>
-                                                                        <div className="flex items-center justify-between gap-1 mb-1.5">
-                                                                            <span className="text-[10px] font-mono font-bold text-slate-400">
-                                                                                QUEST {idx + 1}
-                                                                            </span>
+                                                                        <div className="flex items-center justify-between text-[11px] font-mono text-zinc-500 mb-1">
+                                                                            <span>Step {idx + 1}</span>
                                                                             {isProbSolved ? (
-                                                                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                                                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                                                                             ) : (
-                                                                                <span className="text-[10px] font-mono text-amber-300">
-                                                                                    +{xp} XP
-                                                                                </span>
+                                                                                <span>+{getProblemXP(prob)} XP</span>
                                                                             )}
                                                                         </div>
-                                                                        <div className="text-xs font-extrabold text-white group-hover:text-cyan-300 line-clamp-2 leading-snug">
+                                                                        <div className="text-xs font-medium text-zinc-200 group-hover:text-white line-clamp-2">
                                                                             {prob.title}
                                                                         </div>
                                                                     </div>
-
-                                                                    <div className="flex items-center justify-between pt-2 border-t border-slate-800/80">
-                                                                        <span
-                                                                            className={`text-[10px] font-bold uppercase ${
-                                                                                prob.difficulty === 'beginner' || prob.difficulty === 'easy'
-                                                                                    ? 'text-emerald-400'
-                                                                                    : prob.difficulty === 'medium'
-                                                                                    ? 'text-amber-400'
-                                                                                    : 'text-rose-400'
-                                                                            }`}
-                                                                        >
-                                                                            {prob.difficulty}
-                                                                        </span>
-                                                                        <span className="text-[10px] font-bold text-cyan-400 group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
-                                                                            {isProbSolved ? 'Review' : 'Deploy'}
-                                                                            <ArrowRight className="w-3 h-3" />
+                                                                    <div className="flex items-center justify-between text-[10px] text-zinc-500 pt-1.5 border-t border-zinc-800/60">
+                                                                        <span className="capitalize">{prob.difficulty}</span>
+                                                                        <span className="text-zinc-400 group-hover:text-emerald-400">
+                                                                            {isProbSolved ? 'Solved' : 'Open →'}
                                                                         </span>
                                                                     </div>
                                                                 </button>
@@ -1187,137 +933,88 @@ export default function Home() {
 
                         {/* Bottom Pagination Footer */}
                         {totalPages > 1 && (
-                            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#090e1c]/90 border border-slate-800/90 rounded-2xl p-4">
-                                <div className="text-xs text-slate-400">
-                                    Showing Sectors{' '}
-                                    <strong className="text-white">{startIndex + 1}</strong>–
-                                    <strong className="text-white">
-                                        {Math.min(startIndex + LEVELS_PER_PAGE, filteredLevels.length)}
-                                    </strong>{' '}
-                                    of <strong className="text-white">{filteredLevels.length}</strong>
-                                </div>
-
+                            <div className="flex items-center justify-between pt-2">
+                                <span className="text-xs text-zinc-500">
+                                    Showing Levels {startIndex + 1}–{Math.min(startIndex + LEVELS_PER_PAGE, filteredLevels.length)} of {filteredLevels.length}
+                                </span>
                                 <div className="flex items-center gap-1.5">
                                     <button
-                                        onClick={() => {
-                                            setCurrentPage(p => Math.max(1, p - 1));
-                                            window.scrollTo({ top: 420, behavior: 'smooth' });
-                                        }}
+                                        onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                         disabled={currentPage <= 1}
-                                        className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                                        className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
                                     >
-                                        <ChevronLeft className="w-4 h-4" /> Prev Page
+                                        Previous
                                     </button>
-
-                                    {Array.from({ length: totalPages }, (_, i) => i + 1).map(pageNum => (
-                                        <button
-                                            key={pageNum}
-                                            onClick={() => {
-                                                setCurrentPage(pageNum);
-                                                window.scrollTo({ top: 420, behavior: 'smooth' });
-                                            }}
-                                            className={`w-9 h-9 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer ${
-                                                currentPage === pageNum
-                                                    ? 'bg-cyan-500 text-slate-950 shadow-[0_0_15px_rgba(6,182,212,0.4)]'
-                                                    : 'bg-slate-900 text-slate-400 hover:text-white border border-slate-800'
-                                            }`}
-                                        >
-                                            {pageNum}
-                                        </button>
-                                    ))}
-
                                     <button
-                                        onClick={() => {
-                                            setCurrentPage(p => Math.min(totalPages, p + 1));
-                                            window.scrollTo({ top: 420, behavior: 'smooth' });
-                                        }}
+                                        onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                                         disabled={currentPage >= totalPages}
-                                        className="px-3.5 py-2 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-slate-300 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer"
+                                        className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-300 hover:text-white disabled:opacity-30 cursor-pointer"
                                     >
-                                        Next Page <ChevronRight className="w-4 h-4" />
+                                        Next
                                     </button>
                                 </div>
                             </div>
                         )}
-                    </div>
+                    </section>
                 )}
 
                 {/* ===================================================================== */}
-                {/* TAB 2: TROPHIES & SKILL MATRIX                                        */}
+                {/* TAB 2: MASTERY & MILESTONES                                           */}
                 {/* ===================================================================== */}
                 {activeDashboardTab === 'achievements' && (
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                        {/* Left 7 Cols: RPG Achievements / Trophies Grid */}
-                        <div className="lg:col-span-7 bg-[#090e1c]/90 border border-slate-800 rounded-3xl p-6 space-y-6">
-                            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+                        <div className="lg:col-span-7 bg-[#101218] border border-zinc-800/90 rounded-2xl p-6 space-y-5">
+                            <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
                                 <div>
-                                    <div className="text-xs font-mono uppercase tracking-widest text-amber-400 font-bold">
-                                        HALL OF HONORS
-                                    </div>
-                                    <h2 className="text-2xl font-black text-white flex items-center gap-2 mt-0.5">
-                                        <Trophy className="w-6 h-6 text-amber-400" />
-                                        Operative Achievements
+                                    <h2 className="text-lg font-bold text-zinc-100 flex items-center gap-2">
+                                        <Trophy className="w-4 h-4 text-emerald-400" />
+                                        Milestones
                                     </h2>
+                                    <p className="text-xs text-zinc-500 mt-0.5">
+                                        Earned through consistent practice and chapter completion
+                                    </p>
                                 </div>
-                                <span className="text-xs font-mono bg-amber-500/15 text-amber-300 px-3 py-1.5 rounded-xl border border-amber-500/30 font-bold">
+                                <span className="text-xs font-mono text-zinc-400">
                                     {playerStats.unlockedAchievementsCount} / {playerStats.achievements.length} Unlocked
                                 </span>
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                 {playerStats.achievements.map((ach) => (
                                     <div
                                         key={ach.id}
-                                        className={`p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 ${
+                                        className={`p-4 rounded-xl border flex flex-col justify-between gap-3 ${
                                             ach.unlocked
-                                                ? 'bg-gradient-to-br from-amber-950/30 via-slate-900 to-emerald-950/20 border-amber-500/40 shadow-[0_0_20px_rgba(245,158,11,0.1)]'
-                                                : 'bg-slate-950/60 border-slate-800/80 opacity-65'
+                                                ? 'bg-emerald-950/15 border-emerald-500/30'
+                                                : 'bg-zinc-900/40 border-zinc-800/80 opacity-60'
                                         }`}
                                     >
-                                        <div className="space-y-2">
-                                            <div className="flex items-center justify-between">
-                                                <span
-                                                    className={`text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded font-bold ${
-                                                        ach.rarity === 'legendary'
-                                                            ? 'bg-fuchsia-500/20 text-fuchsia-300 border border-fuchsia-500/30'
-                                                            : ach.rarity === 'epic'
-                                                            ? 'bg-violet-500/20 text-violet-300 border border-violet-500/30'
-                                                            : ach.rarity === 'rare'
-                                                            ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
-                                                            : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                                                    }`}
-                                                >
-                                                    {ach.rarity}
+                                        <div>
+                                            <div className="flex items-center justify-between text-xs mb-1">
+                                                <span className="font-semibold text-zinc-200 flex items-center gap-1.5">
+                                                    {ach.unlocked ? (
+                                                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                                                    ) : (
+                                                        <Lock className="w-3.5 h-3.5 text-zinc-600" />
+                                                    )}
+                                                    {ach.title}
                                                 </span>
-                                                <span className="text-xs font-mono font-bold text-amber-400">
+                                                <span className="font-mono text-[11px] text-zinc-400">
                                                     +{ach.xpReward} XP
                                                 </span>
                                             </div>
-                                            <h3 className="text-base font-extrabold text-white flex items-center gap-2">
-                                                {ach.unlocked ? (
-                                                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
-                                                ) : (
-                                                    <Lock className="w-4 h-4 text-slate-500 shrink-0" />
-                                                )}
-                                                <span>{ach.title}</span>
-                                            </h3>
-                                            <p className="text-xs text-slate-400 leading-relaxed">
+                                            <p className="text-xs text-zinc-400 leading-relaxed">
                                                 {ach.description}
                                             </p>
                                         </div>
-
-                                        <div className="space-y-1.5 pt-2 border-t border-slate-800/80">
-                                            <div className="flex justify-between text-[11px] font-mono">
-                                                <span className="text-slate-400">{ach.progressLabel}</span>
-                                                <span className={ach.unlocked ? 'text-emerald-400 font-bold' : 'text-slate-400'}>
-                                                    {ach.progressPct}%
-                                                </span>
+                                        <div className="space-y-1">
+                                            <div className="flex justify-between text-[10px] font-mono text-zinc-500">
+                                                <span>{ach.progressLabel}</span>
+                                                <span>{ach.progressPct}%</span>
                                             </div>
-                                            <div className="w-full bg-slate-900 h-1.5 rounded-full overflow-hidden">
+                                            <div className="w-full bg-zinc-900 h-1 rounded-full overflow-hidden">
                                                 <div
-                                                    className={`h-full rounded-full ${
-                                                        ach.unlocked ? 'bg-amber-400' : 'bg-cyan-500'
-                                                    }`}
+                                                    className="bg-emerald-500/80 h-full rounded-full"
                                                     style={{ width: `${Math.max(ach.progressPct, 4)}%` }}
                                                 />
                                             </div>
@@ -1327,51 +1024,28 @@ export default function Home() {
                             </div>
                         </div>
 
-                        {/* Right 5 Cols: Concept Mastery Radar & Weak Concept Alerts */}
-                        <div className="lg:col-span-5 space-y-6">
-                            {/* Concept Mastery */}
-                            <div className="bg-[#090e1c]/90 border border-slate-800 rounded-3xl p-6 space-y-5">
-                                <div className="border-b border-slate-800 pb-4">
-                                    <div className="text-xs font-mono uppercase tracking-widest text-violet-400 font-bold">
-                                        NEURAL TELEMETRY
-                                    </div>
-                                    <h2 className="text-2xl font-black text-white flex items-center gap-2 mt-0.5">
-                                        <Brain className="w-6 h-6 text-violet-400" />
-                                        Concept Mastery ({language === 'cpp' ? 'C++' : 'Python'})
-                                    </h2>
-                                </div>
+                        <div className="lg:col-span-5 space-y-5">
+                            <div className="bg-[#101218] border border-zinc-800/90 rounded-2xl p-6 space-y-4">
+                                <h2 className="text-lg font-bold text-zinc-100 flex items-center gap-2 border-b border-zinc-800 pb-3">
+                                    <Brain className="w-4 h-4 text-emerald-400" />
+                                    Concept Mastery
+                                </h2>
 
                                 {allMasteredConcepts.length === 0 ? (
-                                    <div className="text-slate-500 text-sm italic py-6 text-center">
-                                        Complete quests in this language track to populate your Neural Concept Matrix.
+                                    <div className="text-zinc-500 text-xs py-6 text-center">
+                                        Solve problems to build your concept mastery profile.
                                     </div>
                                 ) : (
-                                    <div className="space-y-3.5 max-h-[360px] overflow-y-auto pr-1">
-                                        {allMasteredConcepts.slice(0, 12).map(([concept, score]) => (
-                                            <div key={concept} className="bg-slate-950/70 p-3 rounded-xl border border-slate-800/80">
-                                                <div className="flex justify-between text-xs font-bold mb-1.5">
-                                                    <span className="text-slate-200 capitalize">#{concept}</span>
-                                                    <span
-                                                        className={`font-mono ${
-                                                            score >= 80
-                                                                ? 'text-emerald-400'
-                                                                : score >= 50
-                                                                ? 'text-amber-400'
-                                                                : 'text-rose-400'
-                                                        }`}
-                                                    >
-                                                        {score}% Mastery
-                                                    </span>
+                                    <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1">
+                                        {allMasteredConcepts.slice(0, 10).map(([concept, score]) => (
+                                            <div key={concept} className="space-y-1">
+                                                <div className="flex justify-between text-xs">
+                                                    <span className="text-zinc-300 capitalize">{concept}</span>
+                                                    <span className="font-mono text-zinc-400">{score}%</span>
                                                 </div>
-                                                <div className="w-full bg-slate-900 rounded-full h-2 overflow-hidden">
+                                                <div className="w-full bg-zinc-900 rounded-full h-1.5 overflow-hidden">
                                                     <div
-                                                        className={`h-full rounded-full ${
-                                                            score >= 80
-                                                                ? 'bg-emerald-500'
-                                                                : score >= 50
-                                                                ? 'bg-amber-500'
-                                                                : 'bg-rose-500'
-                                                        }`}
+                                                        className="bg-emerald-500/80 h-full rounded-full"
                                                         style={{ width: `${Math.max(score, 5)}%` }}
                                                     />
                                                 </div>
@@ -1381,21 +1055,17 @@ export default function Home() {
                                 )}
                             </div>
 
-                            {/* Recommended Review Alert */}
                             {weakConcepts.length > 0 && (
-                                <div className="bg-amber-950/25 border border-amber-500/40 rounded-3xl p-6 space-y-4">
-                                    <h3 className="text-lg font-black flex items-center gap-2 text-amber-400">
-                                        <AlertCircle className="w-5 h-5" />
-                                        Recommended Skill Calibration
+                                <div className="bg-[#101218] border border-zinc-800/90 rounded-2xl p-6 space-y-3">
+                                    <h3 className="text-sm font-semibold text-zinc-200 flex items-center gap-2">
+                                        <AlertCircle className="w-4 h-4 text-amber-400" />
+                                        Recommended Practice
                                     </h3>
-                                    <p className="text-xs text-amber-200/80 leading-relaxed">
-                                        Our telemetry detected lower mastery in these concepts. Enter the Skill Dojo for targeted reinforcement:
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
+                                    <div className="flex flex-wrap gap-1.5">
                                         {weakConcepts.map(c => (
                                             <span
                                                 key={c}
-                                                className="bg-amber-900/40 text-amber-300 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border border-amber-700/50"
+                                                className="bg-zinc-900 text-zinc-300 px-2.5 py-1 rounded-md text-xs border border-zinc-800"
                                             >
                                                 {c}
                                             </span>
@@ -1403,9 +1073,9 @@ export default function Home() {
                                     </div>
                                     <button
                                         onClick={() => router.push('/review')}
-                                        className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-black text-xs transition-colors cursor-pointer"
+                                        className="w-full py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 rounded-xl font-medium text-xs transition-colors cursor-pointer"
                                     >
-                                        Launch Targeted Dojo Session
+                                        Start Review Session
                                     </button>
                                 </div>
                             )}
@@ -1414,11 +1084,39 @@ export default function Home() {
                 )}
 
                 {/* ===================================================================== */}
-                {/* TAB 3: DAILY ACTIVITY MATRIX (GITHUB HEATMAP)                         */}
+                {/* TAB 3: DAILY ACTIVITY & SAFE TRACK RESET                              */}
                 {/* ===================================================================== */}
                 {activeDashboardTab === 'telemetry' && (
                     <div className="space-y-6">
                         <ActivityHeatmap currentLanguage={language} />
+
+                        <div className="rounded-2xl bg-[#101218] border border-zinc-800/80 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div className="text-xs font-semibold text-zinc-300">
+                                    Track Management ({language === 'cpp' ? 'C++' : 'Python 3'})
+                                </div>
+                                <p className="text-xs text-zinc-500 mt-0.5">
+                                    Your progress is automatically backed up to disk. Use Backup &amp; Restore in the top bar to export JSON snapshots.
+                                </p>
+                            </div>
+                            <button
+                                onClick={() => {
+                                    if (
+                                        confirm(
+                                            `This will permanently reset your ${
+                                                language === 'cpp' ? 'C++' : 'Python'
+                                            } progress.\n\nAre you sure you want to proceed?`
+                                        )
+                                    ) {
+                                        resetProgress(language);
+                                    }
+                                }}
+                                className="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-red-950/40 text-zinc-400 hover:text-red-300 border border-zinc-800 hover:border-red-900/50 text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shrink-0"
+                            >
+                                <RotateCcw className="w-3.5 h-3.5" />
+                                Reset {language === 'cpp' ? 'C++' : 'Python'} Track
+                            </button>
+                        </div>
                     </div>
                 )}
             </main>

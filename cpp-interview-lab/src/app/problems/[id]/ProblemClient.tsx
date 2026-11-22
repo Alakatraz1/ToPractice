@@ -28,11 +28,7 @@ import {
     RotateCcw,
     BrainCircuit,
     ArrowRight,
-    Sparkles,
-    Swords,
-    Trophy,
-    Crown,
-    Terminal
+    Sparkles
 } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import { CompileAndRunResult } from '@/lib/compiler';
@@ -219,10 +215,10 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
     };
 
     if (!isClient) {
-        return <div className="min-h-screen bg-[#04070e] text-white p-8 font-mono">Initializing Battle Arena...</div>;
+        return <div className="min-h-screen bg-[#090a0d] text-zinc-400 p-8 font-mono text-sm">Loading workspace...</div>;
     }
     if (!problem) {
-        return <div className="min-h-screen bg-[#04070e] text-white p-8">Problem not found.</div>;
+        return <div className="min-h-screen bg-[#090a0d] text-zinc-300 p-8">Problem not found.</div>;
     }
 
     const allPassed = runResult?.status === 'success' && runResult.results?.every(r => r.passed);
@@ -232,229 +228,204 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
     const isAmz = problemId.startsWith('amz-') || problemId.startsWith('py-amz-');
 
     return (
-        <div className="flex flex-col h-screen bg-[#04070e] text-slate-200 overflow-hidden font-sans">
-            {/* AAA Tactical Battle Header */}
-            <header className="h-16 border-b border-slate-800/90 bg-[#070c18]/95 backdrop-blur-xl flex items-center justify-between px-4 shrink-0 shadow-[0_4px_20px_rgba(0,0,0,0.4)]">
-                <div className="flex items-center gap-3">
+        <div className="flex flex-col h-screen bg-[#090a0d] text-zinc-200 overflow-hidden font-sans">
+            {/* Single-Row Zen Workspace Header — No Overflow */}
+            <header className="h-14 border-b border-zinc-800/90 bg-[#0c0e13] flex items-center justify-between px-4 shrink-0 flex-nowrap gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
                     <button
                         onClick={() => router.push(isAmz ? '/interview-prep' : '/')}
-                        className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white flex items-center gap-1.5 text-xs font-bold transition-colors cursor-pointer"
-                        title={isAmz ? 'Back to Raid Hub' : 'Back to Command Center'}
+                        className="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 hover:text-white flex items-center gap-1 text-xs font-medium transition-colors cursor-pointer shrink-0"
+                        title={isAmz ? 'Back to Amazon Prep' : 'Back to Curriculum Path'}
                     >
-                        <ChevronLeft className="w-4 h-4" />
-                        <span>{isAmz ? 'Raid Hub' : 'Command Center'}</span>
+                        <ChevronLeft className="w-3.5 h-3.5" />
+                        <span>{isAmz ? 'Amazon Prep' : 'Path'}</span>
                     </button>
 
-                    {/* Quest Step Navigator */}
-                    <div className="flex items-center gap-1 bg-slate-950 px-2.5 py-1 rounded-xl border border-slate-800 text-xs font-bold">
+                    {/* Step Navigator */}
+                    <div className="flex items-center gap-1 bg-zinc-900/90 px-2 py-1 rounded-lg border border-zinc-800 text-xs shrink-0">
                         <button
                             onClick={() => nav.prevProblem && router.push(`/problems/${nav.prevProblem.id}`)}
                             disabled={!nav.prevProblem}
-                            className="p-1 text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors rounded cursor-pointer"
-                            title={nav.prevProblem ? `Previous: ${nav.prevProblem.title}` : 'No previous quest'}
+                            className="p-0.5 text-zinc-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            title={nav.prevProblem ? `Previous: ${nav.prevProblem.title}` : 'No previous step'}
                         >
-                            <ChevronLeft className="w-4 h-4" />
+                            <ChevronLeft className="w-3.5 h-3.5" />
                         </button>
-                        <span className="text-cyan-300 px-1.5 font-mono">
-                            QUEST {nav.currentIndexInLevel + 1} / {nav.totalInLevel}
+                        <span className="text-zinc-300 px-1.5 font-mono">
+                            {nav.currentIndexInLevel + 1} / {nav.totalInLevel}
                         </span>
                         <button
                             onClick={() => nav.nextProblem && router.push(`/problems/${nav.nextProblem.id}`)}
                             disabled={!nav.nextProblem}
-                            className="p-1 text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors rounded cursor-pointer"
-                            title={
-                                nav.nextProblem
-                                    ? nav.isLastInLevel
-                                        ? `Next Sector: ${nav.nextProblem.title}`
-                                        : `Next: ${nav.nextProblem.title}`
-                                    : 'No next quest'
-                            }
+                            className="p-0.5 text-zinc-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                            title={nav.nextProblem ? `Next: ${nav.nextProblem.title}` : 'No next step'}
                         >
-                            <ChevronRight className="w-4 h-4" />
+                            <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     </div>
 
-                    {/* Title & Difficulty */}
-                    <div className="hidden lg:flex items-center gap-2.5">
-                        <span className="text-xs text-slate-400 font-medium truncate max-w-[260px]">
-                            <span className="text-slate-500 mr-1.5">{level?.title} •</span>
-                            <span className="font-extrabold text-white">{problem.title}</span>
+                    <div className="hidden md:flex items-center gap-2 truncate">
+                        <span className="text-xs text-zinc-400 truncate">
+                            <span className="text-zinc-500 mr-1.5">{level?.title} •</span>
+                            <span className="font-semibold text-zinc-100">{problem.title}</span>
                         </span>
                     </div>
 
-                    <span
-                        className={`text-[10px] px-2.5 py-0.5 rounded-md uppercase tracking-widest font-black border ${
-                            problem.difficulty === 'beginner' || problem.difficulty === 'easy'
-                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                                : problem.difficulty === 'medium'
-                                ? 'bg-amber-500/15 text-amber-300 border-amber-500/30'
-                                : 'bg-rose-500/15 text-rose-300 border-rose-500/30'
-                        }`}
-                    >
+                    <span className="text-[10px] px-2 py-0.5 rounded uppercase tracking-wider font-mono bg-zinc-900 text-zinc-300 border border-zinc-800 shrink-0">
                         {problem.difficulty}
                     </span>
 
-                    {/* XP Bounty / Solved Badge */}
                     <span
-                        className={`hidden sm:inline-flex items-center gap-1 text-xs font-mono font-extrabold px-2.5 py-0.5 rounded-md border ${
+                        className={`hidden sm:inline-flex items-center gap-1 text-xs font-mono px-2 py-0.5 rounded border shrink-0 ${
                             isAlreadySolved
-                                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                                : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                                : 'bg-zinc-900 text-zinc-400 border-zinc-800'
                         }`}
                     >
                         {isAlreadySolved ? (
                             <>
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                                CLEARED (+{questXP} XP)
+                                <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                                Solved
                             </>
                         ) : (
-                            <>
-                                <Sparkles className="w-3.5 h-3.5 text-amber-400" />+{questXP} XP
-                            </>
+                            <span>+{questXP} XP</span>
                         )}
                     </span>
                 </div>
 
-                {/* Right Combat Controls */}
-                <div className="flex items-center gap-2.5">
-                    {/* Player Level Mini Badge */}
-                    <div className="hidden xl:flex items-center gap-1.5 px-3 py-1 rounded-xl bg-slate-900 border border-slate-800 text-xs font-bold text-amber-300">
-                        <Crown className="w-3.5 h-3.5 text-amber-400" />
-                        <span>LVL {playerStats.playerLevel}</span>
-                        <span className="text-slate-600">•</span>
-                        <span className="font-mono text-slate-300">{playerStats.trackXP} XP</span>
+                {/* Right Controls */}
+                <div className="flex items-center gap-2 shrink-0 flex-nowrap">
+                    <div className="hidden lg:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-xs font-mono text-zinc-400">
+                        <span className="text-emerald-400 font-semibold">Lv.{playerStats.playerLevel}</span>
+                        <span>•</span>
+                        <span>{playerStats.trackXP} XP</span>
                     </div>
 
                     {nav.nextProblem && !nav.isLastInLevel && (
                         <button
                             onClick={() => router.push(`/problems/${nav.nextProblem!.id}`)}
-                            className="hidden md:flex items-center gap-1 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                            className="hidden md:flex items-center gap-1 px-2.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                             title={`Next: ${nav.nextProblem.title}`}
                         >
-                            Next Quest <ChevronRight className="w-3.5 h-3.5" />
+                            Next <ChevronRight className="w-3.5 h-3.5" />
                         </button>
                     )}
 
                     <select
                         value={language}
                         onChange={(e) => handleLanguageChange(e.target.value as 'cpp' | 'python')}
-                        className="bg-slate-900 text-slate-100 border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-extrabold outline-none focus:border-cyan-500 cursor-pointer"
+                        className="bg-zinc-900 text-zinc-200 border border-zinc-800 rounded-lg px-2.5 py-1.5 text-xs font-medium outline-none focus:border-zinc-600 cursor-pointer"
                     >
-                        <option value="cpp">C++17</option>
+                        <option value="cpp">C++</option>
                         <option value="python">Python 3</option>
                     </select>
 
                     <button
                         onClick={() => handleRun()}
                         disabled={isRunning}
-                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-100 rounded-xl font-bold text-xs transition-colors disabled:opacity-50 cursor-pointer"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-lg font-medium text-xs transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                        <Play className="w-3.5 h-3.5 text-cyan-400" />
-                        {isRunning ? 'Executing...' : 'Run Code'}
+                        <Play className="w-3.5 h-3.5" />
+                        {isRunning ? 'Running...' : 'Run'}
                     </button>
 
                     <button
                         onClick={() => handleRun()}
                         disabled={isRunning}
-                        className="flex items-center gap-1.5 px-4 py-1.5 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 rounded-xl font-black text-xs transition-all disabled:opacity-50 shadow-[0_0_20px_rgba(16,185,129,0.35)] cursor-pointer"
+                        className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 rounded-lg font-semibold text-xs transition-colors disabled:opacity-50 cursor-pointer"
                     >
-                        <Swords className="w-3.5 h-3.5" /> Submit
+                        <Check className="w-3.5 h-3.5" /> Submit
                     </button>
                 </div>
             </header>
 
-            {/* Main Split Arena */}
+            {/* Main Split Workspace */}
             <div className="flex flex-1 overflow-hidden">
-                {/* Left Panel - Mission Briefing & Telemetry Results */}
-                <div className="w-1/2 flex flex-col border-r border-slate-800/90 bg-[#070b16]/90 min-w-[320px]">
-                    {/* Tactical Briefing Tabs */}
-                    <div className="flex border-b border-slate-800/90 px-3 pt-2 bg-[#080d1a] shrink-0 gap-1">
+                {/* Left Panel */}
+                <div className="w-1/2 flex flex-col border-r border-zinc-800/90 bg-[#0c0e13] min-w-[300px]">
+                    {/* Tabs */}
+                    <div className="flex border-b border-zinc-800/90 px-3 pt-2 bg-[#0a0c10] shrink-0 gap-1">
                         <button
-                            className={`px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
+                            className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
                                 activeTab === 'problem'
-                                    ? 'border-cyan-400 text-cyan-300 bg-cyan-500/5 rounded-t-lg'
-                                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                                    ? 'border-emerald-400 text-zinc-100'
+                                    : 'border-transparent text-zinc-400 hover:text-zinc-200'
                             }`}
                             onClick={() => setActiveTab('problem')}
                         >
-                            Mission Briefing
+                            Problem
                         </button>
                         <button
-                            className={`px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
+                            className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
                                 activeTab === 'hints'
-                                    ? 'border-amber-400 text-amber-300 bg-amber-500/5 rounded-t-lg'
-                                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                                    ? 'border-emerald-400 text-zinc-100'
+                                    : 'border-transparent text-zinc-400 hover:text-zinc-200'
                             }`}
                             onClick={() => setActiveTab('hints')}
                         >
-                            Tactical Intel {problem.hints.length > 0 && `(${problem.hints.length})`}
+                            Hints {problem.hints.length > 0 && `(${problem.hints.length})`}
                         </button>
                         <button
-                            className={`px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider border-b-2 transition-all cursor-pointer ${
+                            className={`px-4 py-2 text-xs font-medium border-b-2 transition-colors cursor-pointer ${
                                 activeTab === 'solution'
-                                    ? 'border-emerald-400 text-emerald-300 bg-emerald-500/5 rounded-t-lg'
-                                    : 'border-transparent text-slate-400 hover:text-slate-200'
+                                    ? 'border-emerald-400 text-zinc-100'
+                                    : 'border-transparent text-zinc-400 hover:text-zinc-200'
                             }`}
                             onClick={() => setActiveTab('solution')}
                         >
-                            Classified Blueprint
+                            Solution
                         </button>
                     </div>
 
-                    {/* Scrollable Briefing Content */}
+                    {/* Scrollable Problem Content */}
                     <div className="flex-1 overflow-y-auto p-6 max-w-none">
                         {activeTab === 'problem' && (
                             <div className="space-y-7">
                                 <div>
                                     <div className="flex items-center justify-between mb-2">
-                                        <div className="text-xs uppercase tracking-widest font-black text-cyan-400">
-                                            Sector {level?.number || 1} • {level?.title}
+                                        <div className="text-xs font-medium text-emerald-400">
+                                            Level {level?.number || 1} • {level?.title}
                                         </div>
-                                        <div className="text-xs text-slate-400 font-mono">
-                                            Quest {nav.currentIndexInLevel + 1} of {nav.totalInLevel}
+                                        <div className="text-xs text-zinc-500 font-mono">
+                                            Step {nav.currentIndexInLevel + 1} of {nav.totalInLevel}
                                         </div>
                                     </div>
-                                    <h1 className="text-2xl font-black text-white mb-4 tracking-tight">
-                                        {problem.title}
-                                    </h1>
+                                    <h1 className="text-2xl font-bold text-zinc-100 mb-4">{problem.title}</h1>
 
-                                    <div className="flex gap-2 mb-6 flex-wrap">
+                                    <div className="flex gap-1.5 mb-6 flex-wrap">
                                         {problem.concepts.map((c) => (
                                             <span
                                                 key={c}
-                                                className="text-xs bg-slate-900 text-cyan-200/90 px-2.5 py-1 rounded-lg border border-slate-800 font-medium"
+                                                className="text-xs bg-zinc-900 text-zinc-300 px-2.5 py-0.5 rounded border border-zinc-800"
                                             >
-                                                #{c}
+                                                {c}
                                             </span>
                                         ))}
                                     </div>
 
-                                    <div className="prose prose-invert prose-sm max-w-none text-slate-300 leading-relaxed text-base">
+                                    <div className="prose prose-invert prose-sm max-w-none text-zinc-300 leading-relaxed text-base">
                                         <ReactMarkdown>{problem.description}</ReactMarkdown>
                                     </div>
                                 </div>
 
                                 {problem.howToThink && problem.howToThink.length > 0 && (
-                                    <div className="border border-violet-500/30 bg-violet-950/15 rounded-2xl overflow-hidden">
+                                    <div className="border border-zinc-800 bg-zinc-900/40 rounded-xl overflow-hidden">
                                         <button
                                             onClick={() => setHowToThinkExpanded(!howToThinkExpanded)}
-                                            className="w-full flex items-center justify-between p-4 bg-violet-950/30 hover:bg-violet-950/50 transition-colors cursor-pointer"
+                                            className="w-full flex items-center justify-between p-4 bg-zinc-900/80 hover:bg-zinc-800/80 transition-colors cursor-pointer"
                                         >
-                                            <div className="font-extrabold text-sm flex items-center gap-2 text-violet-300">
-                                                <BrainCircuit className="w-5 h-5 text-violet-400" />
-                                                Neural Strategy: How to Think About It
+                                            <div className="font-semibold text-sm flex items-center gap-2 text-zinc-200">
+                                                <BrainCircuit className="w-4 h-4 text-emerald-400" />
+                                                How to Think About It
                                             </div>
                                             <ChevronRight
-                                                className={`w-5 h-5 text-violet-400 transition-transform ${
+                                                className={`w-4 h-4 text-zinc-400 transition-transform ${
                                                     howToThinkExpanded ? 'rotate-90' : ''
                                                 }`}
                                             />
                                         </button>
                                         {howToThinkExpanded && (
-                                            <div className="p-4 text-sm text-slate-300 space-y-2">
-                                                <p className="text-[11px] text-violet-400 mb-3 uppercase tracking-widest font-bold">
-                                                    Guided Algorithmic Breakdown
-                                                </p>
+                                            <div className="p-4 text-sm text-zinc-300 space-y-2">
                                                 <ol className="list-decimal pl-4 space-y-2">
                                                     {problem.howToThink.map((step, i) => (
                                                         <li key={i}>{step}</li>
@@ -468,29 +439,24 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                                 <div>
                                     {problem.examples.map((ex, i) => (
                                         <div key={i} className="mb-5">
-                                            <h3 className="font-extrabold text-xs uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-                                                <Terminal className="w-3.5 h-3.5 text-cyan-400" />
-                                                Simulation Case {i + 1}
+                                            <h3 className="font-semibold text-xs uppercase tracking-wider text-zinc-400 mb-2">
+                                                Example {i + 1}
                                             </h3>
-                                            <div className="bg-[#04070e] p-4 rounded-2xl border border-slate-800/90 font-mono text-sm space-y-3">
+                                            <div className="bg-[#090a0d] p-4 rounded-xl border border-zinc-800/90 font-mono text-sm space-y-3">
                                                 {ex.input && (
                                                     <div>
-                                                        <span className="text-slate-500 select-none text-xs uppercase">
-                                                            Input:{' '}
-                                                        </span>
+                                                        <span className="text-zinc-500 select-none text-xs">Input:</span>
                                                         <br />
-                                                        <span className="text-cyan-300">{ex.input}</span>
+                                                        <span className="text-zinc-200">{ex.input}</span>
                                                     </div>
                                                 )}
                                                 <div>
-                                                    <span className="text-slate-500 select-none text-xs uppercase">
-                                                        Expected Output:{' '}
-                                                    </span>
+                                                    <span className="text-zinc-500 select-none text-xs">Output:</span>
                                                     <br />
                                                     <span className="text-emerald-300">{ex.output}</span>
                                                 </div>
                                                 {ex.explanation && (
-                                                    <div className="text-slate-400 font-sans text-xs pt-2 border-t border-slate-800/80">
+                                                    <div className="text-zinc-400 font-sans text-xs pt-2 border-t border-zinc-800/80">
                                                         {ex.explanation}
                                                     </div>
                                                 )}
@@ -500,11 +466,11 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                                 </div>
 
                                 {problem.whyThisMatters && (
-                                    <div className="bg-cyan-950/20 border border-cyan-500/30 rounded-2xl p-4">
-                                        <h3 className="font-extrabold text-cyan-400 mb-1.5 text-xs uppercase tracking-widest">
-                                            Field Application: Why This Matters
+                                    <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-4">
+                                        <h3 className="font-semibold text-zinc-300 mb-1 text-xs uppercase tracking-wider">
+                                            Why this matters
                                         </h3>
-                                        <p className="text-slate-300 text-sm leading-relaxed">
+                                        <p className="text-zinc-400 text-sm leading-relaxed">
                                             {problem.whyThisMatters}
                                         </p>
                                     </div>
@@ -514,25 +480,22 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
 
                         {activeTab === 'hints' && (
                             <div className="space-y-4">
-                                <h2 className="text-xl font-black mb-4 flex items-center gap-2 text-white">
-                                    <Lightbulb className="w-5 h-5 text-amber-400" /> Tactical Intel &amp; Clues
+                                <h2 className="text-lg font-bold mb-4 flex items-center gap-2 text-zinc-100">
+                                    <Lightbulb className="w-4 h-4 text-amber-400" /> Hints
                                 </h2>
                                 {problem.hints.length === 0 ? (
-                                    <div className="text-slate-400 text-sm italic">
-                                        No external intel needed for this quest. Inspect the simulation examples!
+                                    <div className="text-zinc-500 text-sm italic">
+                                        No hints needed for this problem. Review the examples!
                                     </div>
                                 ) : (
                                     problem.hints.map((hint, i) => (
-                                        <div
-                                            key={i}
-                                            className="border border-slate-800 rounded-2xl p-4 bg-slate-900/60"
-                                        >
+                                        <div key={i} className="border border-zinc-800 rounded-xl p-4 bg-zinc-900/40">
                                             {i <= hintIndex ? (
                                                 <div>
-                                                    <div className="font-extrabold text-amber-400 mb-2 text-xs uppercase tracking-wider">
-                                                        Intel Transmission {i + 1}
+                                                    <div className="font-semibold text-emerald-400 mb-1.5 text-xs">
+                                                        Hint {i + 1}
                                                     </div>
-                                                    <div className="text-slate-200 prose prose-invert prose-sm">
+                                                    <div className="text-zinc-300 prose prose-invert prose-sm">
                                                         <ReactMarkdown>{hint}</ReactMarkdown>
                                                     </div>
                                                 </div>
@@ -540,13 +503,13 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                                                 <button
                                                     onClick={() => revealHint(i)}
                                                     disabled={i > hintIndex + 1}
-                                                    className={`px-4 py-2 rounded-xl font-bold text-xs transition-colors cursor-pointer ${
+                                                    className={`px-3.5 py-1.5 rounded-lg font-medium text-xs transition-colors cursor-pointer ${
                                                         i === hintIndex + 1
-                                                            ? 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40'
-                                                            : 'bg-slate-900 text-slate-600 cursor-not-allowed'
+                                                            ? 'bg-zinc-800 hover:bg-zinc-700 text-zinc-200'
+                                                            : 'bg-zinc-900 text-zinc-600 cursor-not-allowed'
                                                     }`}
                                                 >
-                                                    Decrypt Intel {i + 1}
+                                                    Reveal Hint {i + 1}
                                                 </button>
                                             )}
                                         </div>
@@ -558,39 +521,34 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                         {activeTab === 'solution' && (
                             <div className="space-y-6">
                                 {!solutionUnlocked ? (
-                                    <div className="text-center py-12 px-4 border border-slate-800 rounded-3xl bg-slate-900/50">
-                                        <div className="w-16 h-16 bg-amber-500/10 text-amber-400 rounded-2xl border border-amber-500/30 flex items-center justify-center mx-auto mb-4">
-                                            <Lightbulb className="w-8 h-8" />
-                                        </div>
-                                        <h3 className="text-xl font-black text-white mb-2">
-                                            Decrypt Classified Solution Blueprint?
-                                        </h3>
-                                        <p className="text-slate-400 mb-8 max-w-sm mx-auto text-sm">
-                                            Try decrypting Tactical Intel first! Viewing the blueprint directly lowers concept mastery gain slightly, though learning always comes first.
+                                    <div className="text-center py-12 px-4 border border-zinc-800 rounded-2xl bg-zinc-900/30">
+                                        <h3 className="text-lg font-bold text-zinc-100 mb-2">View Solution?</h3>
+                                        <p className="text-zinc-400 mb-6 max-w-sm mx-auto text-xs leading-relaxed">
+                                            Try using hints first. Viewing the solution is always available whenever you feel stuck.
                                         </p>
-                                        <div className="flex gap-4 justify-center">
+                                        <div className="flex gap-3 justify-center">
                                             <button
                                                 onClick={() => setActiveTab('hints')}
-                                                className="px-5 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                                                className="px-4 py-2 bg-zinc-800 hover:bg-zinc-700 rounded-xl font-medium text-xs transition-colors cursor-pointer"
                                             >
-                                                Use Tactical Intel Instead
+                                                Use Hints Instead
                                             </button>
                                             <button
                                                 onClick={unlockSolution}
-                                                className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs transition-colors cursor-pointer"
+                                                className="px-4 py-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 rounded-xl font-semibold text-xs transition-colors cursor-pointer"
                                             >
-                                                Unlock Blueprint
+                                                Show Solution
                                             </button>
                                         </div>
                                     </div>
                                 ) : (
                                     <div className="space-y-6">
                                         {problem.approach && (
-                                            <div className="bg-emerald-950/20 border border-emerald-500/30 rounded-2xl p-5">
-                                                <h3 className="text-sm font-black uppercase tracking-wider text-emerald-400 mb-2">
-                                                    Tactical Approach
+                                            <div className="bg-zinc-900/50 border border-zinc-800 rounded-xl p-5">
+                                                <h3 className="text-sm font-semibold text-emerald-400 mb-2">
+                                                    Approach
                                                 </h3>
-                                                <div className="text-slate-300 prose prose-invert prose-sm">
+                                                <div className="text-zinc-300 prose prose-invert prose-sm">
                                                     <ReactMarkdown>{problem.approach}</ReactMarkdown>
                                                 </div>
                                             </div>
@@ -598,20 +556,20 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
 
                                         {problem.pseudocode && (
                                             <div>
-                                                <h3 className="text-sm font-black uppercase tracking-wider text-slate-300 mb-2">
+                                                <h3 className="text-sm font-semibold text-zinc-300 mb-2">
                                                     Pseudocode
                                                 </h3>
-                                                <pre className="bg-[#04070e] p-4 rounded-2xl border border-slate-800 text-sm font-mono text-slate-400 whitespace-pre-wrap">
+                                                <pre className="bg-[#090a0d] p-4 rounded-xl border border-zinc-800 text-sm font-mono text-zinc-400 whitespace-pre-wrap">
                                                     {problem.pseudocode}
                                                 </pre>
                                             </div>
                                         )}
 
                                         <div>
-                                            <h3 className="text-sm font-black uppercase tracking-wider text-slate-300 mb-2">
-                                                {language === 'python' ? 'Python 3 Reference Solution' : 'C++17 Reference Solution'}
+                                            <h3 className="text-sm font-semibold text-zinc-300 mb-2">
+                                                {language === 'python' ? 'Python Solution' : 'C++ Solution'}
                                             </h3>
-                                            <pre className="bg-[#04070e] p-4 rounded-2xl border border-slate-800 overflow-x-auto text-sm font-mono text-emerald-300">
+                                            <pre className="bg-[#090a0d] p-4 rounded-xl border border-zinc-800 overflow-x-auto text-sm font-mono text-zinc-200">
                                                 <code>
                                                     {language === 'python'
                                                         ? problem.pythonSolution || problem.solution
@@ -619,13 +577,13 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                                                 </code>
                                             </pre>
 
-                                            <div className="mt-4 flex justify-between items-center bg-slate-900/90 p-4 rounded-2xl border border-slate-800">
-                                                <span className="text-xs text-slate-400">
-                                                    Now implement it yourself in the arena editor!
+                                            <div className="mt-4 flex justify-between items-center bg-zinc-900/70 p-3.5 rounded-xl border border-zinc-800">
+                                                <span className="text-xs text-zinc-400">
+                                                    Now try writing it yourself in the editor.
                                                 </span>
                                                 <button
                                                     onClick={resetCode}
-                                                    className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                                                    className="flex items-center gap-1.5 px-3 py-1.5 bg-zinc-800 hover:bg-zinc-700 rounded-lg text-xs font-medium transition-colors cursor-pointer"
                                                 >
                                                     <RotateCcw className="w-3.5 h-3.5" /> Reset Editor
                                                 </button>
@@ -634,37 +592,12 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
 
                                         {problem.explanation && (
                                             <div>
-                                                <h3 className="text-sm font-black uppercase tracking-wider text-slate-300 mb-2">
-                                                    Why This Works
+                                                <h3 className="text-sm font-semibold text-zinc-300 mb-2">
+                                                    Why this works
                                                 </h3>
-                                                <div className="text-slate-300 prose prose-invert prose-sm">
+                                                <div className="text-zinc-300 prose prose-invert prose-sm">
                                                     <ReactMarkdown>{problem.explanation}</ReactMarkdown>
                                                 </div>
-                                            </div>
-                                        )}
-
-                                        {(problem.timeComplexity || problem.spaceComplexity) && (
-                                            <div className="flex gap-4">
-                                                {problem.timeComplexity && (
-                                                    <div className="flex-1 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-                                                        <div className="text-[10px] uppercase tracking-widest font-bold text-slate-500 mb-1">
-                                                            Time Complexity
-                                                        </div>
-                                                        <div className="font-mono font-bold text-cyan-400">
-                                                            {problem.timeComplexity}
-                                                        </div>
-                                                    </div>
-                                                )}
-                                                {problem.spaceComplexity && (
-                                                    <div className="flex-1 bg-slate-900 border border-slate-800 p-4 rounded-2xl">
-                                                        <div className="text-[10px] uppercase tracking-widest font-bold text-slate-500 mb-1">
-                                                            Space Complexity
-                                                        </div>
-                                                        <div className="font-mono font-bold text-violet-400">
-                                                            {problem.spaceComplexity}
-                                                        </div>
-                                                    </div>
-                                                )}
                                             </div>
                                         )}
                                     </div>
@@ -673,16 +606,16 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                         )}
                     </div>
 
-                    {/* Execution Results & Victory Console */}
+                    {/* Execution Results Panel */}
                     {runResult && (
-                        <div className="h-[40%] min-h-[265px] border-t border-slate-800 bg-[#04070e] flex flex-col shadow-[0_-10px_30px_rgba(0,0,0,0.6)] z-10 shrink-0">
-                            <div className="sticky top-0 bg-[#080d1a] px-4 py-2.5 text-xs font-extrabold uppercase tracking-wider border-b border-slate-800 flex justify-between items-center z-20">
+                        <div className="h-[38%] min-h-[250px] border-t border-zinc-800 bg-[#090a0d] flex flex-col z-10 shrink-0">
+                            <div className="sticky top-0 bg-[#0c0e13] px-4 py-2.5 text-xs font-semibold border-b border-zinc-800 flex justify-between items-center z-20">
                                 <span
                                     className={
                                         runResult.status === 'success' && allPassed
                                             ? 'text-emerald-400 flex items-center gap-2'
                                             : runResult.status === 'success'
-                                            ? 'text-rose-400 flex items-center gap-2'
+                                            ? 'text-red-400 flex items-center gap-2'
                                             : 'text-amber-400 flex items-center gap-2'
                                     }
                                 >
@@ -690,99 +623,65 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                                         <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                                     )}
                                     {runResult.status === 'success' && !allPassed && (
-                                        <XCircle className="w-4 h-4 text-rose-400" />
+                                        <XCircle className="w-4 h-4 text-red-400" />
                                     )}
                                     {runResult.status !== 'success' && (
                                         <AlertCircle className="w-4 h-4 text-amber-400" />
                                     )}
 
                                     {runResult.status === 'success' && allPassed
-                                        ? 'QUEST CLEARED // ALL TESTS PASSED'
+                                        ? 'Step Complete'
                                         : runResult.status === 'success'
-                                        ? 'SIMULATION FAILED // WRONG OUTPUT'
+                                        ? 'Incorrect Output'
                                         : runResult.status === 'compile_error'
-                                        ? 'COMPILATION / SYNTAX ERROR'
-                                        : 'SYSTEM EXECUTION ERROR'}
+                                        ? 'Compilation / Syntax Error'
+                                        : 'System Error'}
                                 </span>
 
                                 {runResult.status === 'success' && (
-                                    <span className="text-slate-300 text-xs font-mono">
+                                    <span className="text-zinc-400 text-xs font-mono">
                                         {runResult.results?.filter(r => r.passed).length} / {runResult.results?.length}{' '}
-                                        Tests Passed
+                                        tests passed
                                     </span>
                                 )}
                             </div>
 
                             <div className="p-4 text-sm font-mono flex-1 overflow-y-auto">
                                 {runResult.status === 'compile_error' && (
-                                    <div>
-                                        <div className="bg-rose-950/30 border border-rose-500/40 p-4 rounded-2xl mb-4 font-sans text-rose-200">
-                                            <h4 className="font-bold flex items-center gap-2 mb-1">
-                                                <AlertCircle className="w-4 h-4" /> Compiler / Interpreter Diagnostic
-                                            </h4>
-                                            <p className="text-xs opacity-90">
-                                                {language === 'python'
-                                                    ? 'Python encountered a syntax or runtime error. Check indentation, colons, or variable names.'
-                                                    : 'C++ compilation failed. Check for missing semicolons, unmatched braces, or types.'}
-                                            </p>
-                                        </div>
-                                        <div className="text-rose-400 whitespace-pre-wrap bg-slate-900/90 p-3 rounded-xl text-xs">
-                                            {runResult.compilerOutput}
-                                        </div>
+                                    <div className="text-red-400 whitespace-pre-wrap bg-zinc-900 p-3 rounded-xl text-xs">
+                                        {runResult.compilerOutput}
                                     </div>
                                 )}
 
                                 {runResult.status === 'success' && allPassed && (
-                                    <div className="mb-5 bg-gradient-to-br from-emerald-950/40 via-[#081520] to-cyan-950/30 border border-emerald-500/50 p-5 rounded-2xl font-sans shadow-[0_0_30px_rgba(16,185,129,0.15)]">
-                                        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                                            <div className="flex items-center gap-2.5">
-                                                <div className="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-emerald-300">
-                                                    <Trophy className="w-5 h-5" />
-                                                </div>
-                                                <div>
-                                                    <h3 className="text-base font-black text-emerald-300">
-                                                        VICTORY! QUEST CLEARED
-                                                    </h3>
-                                                    <div className="text-xs text-slate-400">
-                                                        Quest {nav.currentIndexInLevel + 1} of {nav.totalInLevel} conquered
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <span className="text-xs text-amber-300 font-mono font-black bg-amber-500/20 px-3 py-1 rounded-full border border-amber-400/40">
-                                                +{questXP} XP EARNED
+                                    <div className="mb-4 bg-emerald-950/15 border border-emerald-500/30 p-5 rounded-xl font-sans">
+                                        <div className="flex items-center justify-between mb-3">
+                                            <h3 className="text-base font-bold text-emerald-400 flex items-center gap-2">
+                                                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                                                Step Completed (+{questXP} XP)
+                                            </h3>
+                                            <span className="text-xs text-zinc-400 font-mono">
+                                                Step {nav.currentIndexInLevel + 1} of {nav.totalInLevel}
                                             </span>
                                         </div>
 
-                                        {problem.learningObjectives && problem.learningObjectives.length > 0 && (
-                                            <ul className="space-y-1 mb-4">
-                                                {problem.learningObjectives.map((obj, i) => (
-                                                    <li
-                                                        key={i}
-                                                        className="flex items-start gap-2 text-emerald-200/90 text-xs"
-                                                    >
-                                                        <Check className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
-                                                        <span>{obj}</span>
-                                                    </li>
-                                                ))}
-                                            </ul>
-                                        )}
-
-                                        <div className="pt-3 border-t border-emerald-900/60 flex flex-wrap items-center justify-between gap-3">
+                                        <div className="pt-3 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
                                             <button
                                                 onClick={() => router.push(isAmz ? '/interview-prep' : '/')}
-                                                className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 font-bold rounded-xl text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                                                className="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300 font-medium rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                                             >
-                                                <ChevronLeft className="w-4 h-4" />
-                                                {isAmz ? 'Raid Hub' : 'Command Center'}
+                                                <ChevronLeft className="w-3.5 h-3.5" />
+                                                {isAmz ? 'Amazon Prep' : 'Path'}
                                             </button>
 
-                                            <div className="flex items-center gap-3">
+                                            <div className="flex items-center gap-2">
                                                 {nav.nextProblem && !nav.isLastInLevel && (
                                                     <button
                                                         onClick={() => router.push(`/problems/${nav.nextProblem!.id}`)}
-                                                        className="px-5 py-2.5 bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black rounded-xl text-xs transition-all shadow-[0_0_20px_rgba(16,185,129,0.4)] flex items-center gap-2 cursor-pointer"
+                                                        className="px-5 py-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                                                     >
-                                                        Deploy Next Quest <ArrowRight className="w-4 h-4" />
+                                                        <span>Continue to Next Step</span>
+                                                        <ArrowRight className="w-3.5 h-3.5" />
                                                     </button>
                                                 )}
 
@@ -791,11 +690,11 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                                                         onClick={() =>
                                                             router.push(`/problems/${nav.nextLevelFirstProblem!.id}`)
                                                         }
-                                                        className="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-black rounded-xl text-xs transition-all shadow-[0_0_25px_rgba(6,182,212,0.4)] flex items-center gap-2 cursor-pointer"
+                                                        className="px-5 py-2 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-semibold rounded-lg text-xs transition-colors flex items-center gap-1.5 cursor-pointer"
                                                     >
-                                                        <Sparkles className="w-4 h-4" />
-                                                        Sector Cleared! Enter Level {nav.nextLevel.number}{' '}
-                                                        <ArrowRight className="w-4 h-4" />
+                                                        <Sparkles className="w-3.5 h-3.5" />
+                                                        <span>Start Level {nav.nextLevel.number}: {nav.nextLevel.title}</span>
+                                                        <ArrowRight className="w-3.5 h-3.5" />
                                                     </button>
                                                 )}
                                             </div>
@@ -807,25 +706,25 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                                     runResult.results?.map((tc, idx) => (
                                         <div
                                             key={tc.id}
-                                            className="mb-3 last:mb-0 bg-slate-900/60 p-3 rounded-xl border border-slate-800/80"
+                                            className="mb-3 last:mb-0 bg-zinc-900/50 p-3 rounded-xl border border-zinc-800/80"
                                         >
                                             <div
-                                                className={`font-bold text-xs mb-1.5 flex items-center gap-2 ${
-                                                    tc.passed ? 'text-emerald-400' : 'text-rose-400'
+                                                className={`font-semibold text-xs mb-1.5 flex items-center gap-2 ${
+                                                    tc.passed ? 'text-emerald-400' : 'text-red-400'
                                                 }`}
                                             >
-                                                {tc.hidden ? 'Classified Test Case' : `Test Case ${idx + 1}`}{' '}
-                                                {tc.passed ? '✓ Passed' : '✕ Failed'}
+                                                {tc.hidden ? 'Hidden Test Case' : `Test Case ${idx + 1}`}{' '}
+                                                {tc.passed ? 'Passed' : 'Failed'}
                                             </div>
 
                                             {!tc.passed && !tc.hidden && (
-                                                <div className="space-y-2.5 mt-2 text-xs">
+                                                <div className="space-y-2 mt-2 text-xs">
                                                     {tc.input && (
                                                         <div>
-                                                            <div className="text-slate-500 text-[10px] uppercase mb-1 font-sans font-bold">
+                                                            <div className="text-zinc-500 text-[10px] uppercase mb-1 font-sans">
                                                                 Input
                                                             </div>
-                                                            <div className="bg-slate-950 p-2 rounded-lg text-slate-300">
+                                                            <div className="bg-zinc-950 p-2 rounded text-zinc-300">
                                                                 {tc.input}
                                                             </div>
                                                         </div>
@@ -833,18 +732,18 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
 
                                                     <div className="flex gap-3">
                                                         <div className="flex-1">
-                                                            <div className="text-slate-500 text-[10px] uppercase mb-1 font-sans font-bold">
+                                                            <div className="text-zinc-500 text-[10px] uppercase mb-1 font-sans">
                                                                 Expected
                                                             </div>
-                                                            <div className="bg-emerald-950/30 p-2 rounded-lg text-emerald-400 border border-emerald-900/40 whitespace-pre-wrap">
+                                                            <div className="bg-zinc-950 p-2 rounded text-emerald-400 border border-zinc-800 whitespace-pre-wrap">
                                                                 {tc.expectedOutput}
                                                             </div>
                                                         </div>
                                                         <div className="flex-1">
-                                                            <div className="text-slate-500 text-[10px] uppercase mb-1 font-sans font-bold">
-                                                                Actual Output
+                                                            <div className="text-zinc-500 text-[10px] uppercase mb-1 font-sans">
+                                                                Actual
                                                             </div>
-                                                            <div className="bg-rose-950/30 p-2 rounded-lg text-rose-400 border border-rose-900/40 whitespace-pre-wrap">
+                                                            <div className="bg-zinc-950 p-2 rounded text-red-400 border border-zinc-800 whitespace-pre-wrap">
                                                                 {tc.actualOutput || '<empty>'}
                                                             </div>
                                                         </div>
@@ -859,7 +758,7 @@ export default function ProblemClient({ problemId }: { problemId: string }) {
                 </div>
 
                 {/* Right Panel - Code Editor */}
-                <div className="w-1/2 flex flex-col bg-[#04070e] relative min-w-[320px]">
+                <div className="w-1/2 flex flex-col bg-[#090a0d] relative min-w-[300px]">
                     <CodeEditor
                         key={`editor-${problemId}-${language}`}
                         problemId={problemId}
